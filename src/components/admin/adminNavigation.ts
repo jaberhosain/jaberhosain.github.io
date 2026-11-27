@@ -8,10 +8,13 @@ import {
   Inbox,
   Palette,
   Sliders,
-  LayoutGrid
+  LayoutGrid,
+  LayoutDashboard,
+  Trash2
 } from 'lucide-react';
 
 export type AdminGroupId =
+  | 'overview'
   | 'profile'
   | 'home-content'
   | 'education'
@@ -20,6 +23,7 @@ export type AdminGroupId =
   | 'contact-links'
   | 'feedback-leads'
   | 'theme'
+  | 'trash'
   | 'settings';
 
 export interface AdminSubSectionDef {
@@ -37,6 +41,15 @@ export interface AdminGroupDef {
 }
 
 export const ADMIN_GROUPS: AdminGroupDef[] = [
+  {
+    id: 'overview',
+    label: 'Studio Overview',
+    desc: 'Command center, section toggles & live edit',
+    icon: LayoutDashboard,
+    subSections: [
+      { id: 'overview-home', label: 'Dashboard Overview', desc: 'Live stats, page launcher & section visibility' }
+    ]
+  },
   {
     id: 'profile',
     label: 'Profile',
@@ -128,6 +141,15 @@ export const ADMIN_GROUPS: AdminGroupDef[] = [
     icon: Palette,
     subSections: [
       { id: 'theme-settings', label: 'Theme Settings', desc: 'Colors, fonts and theme options' }
+    ]
+  },
+  {
+    id: 'trash',
+    label: 'Recycle Bin',
+    desc: 'Restore deleted items, text, columns & sections',
+    icon: Trash2,
+    subSections: [
+      { id: 'trash-bin', label: 'Deleted Items & Restore', desc: 'Recover accidentally deleted content or live edits anytime' }
     ]
   },
   {

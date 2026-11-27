@@ -9,7 +9,8 @@ import {
   Layers,
   Youtube,
   ExternalLink,
-  Play
+  Play,
+  Images
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { useNavigation } from '../context/NavigationContext';
@@ -18,7 +19,6 @@ import { resolveAssetUrl } from '../utils/assetUrl';
 import { normalizeDirectImageUrl } from '../lib/imageUrlResolver';
 import { EditableElement } from './common/EditableElement';
 import { StudioSectionShell } from './common/StudioSectionShell';
-import { HeroBackdropName } from './common/HeroBackdropName';
 import { StudioSkillMarquee3D } from './common/StudioSkillMarquee3D';
 
 const HeroSpatialSculpture = lazy(() =>
@@ -30,22 +30,38 @@ interface HeroProps {
   onOpenVideo?: (video: VideoShowcaseItem) => void;
 }
 
+/** Converts harsh ALL-CAPS strings into refined editorial title case while leaving mixed-case or Bangla/Arabic intact */
+function refineEditorialCase(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const hasLower = /[a-z]/.test(trimmed);
+  const hasUpper = /[A-Z]/.test(trimmed);
+  if (hasUpper && !hasLower) {
+    return trimmed
+      .toLowerCase()
+      .replace(/(^|[\s\-–—·/])([a-z])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase())
+      .replace(/\bMd\./g, 'MD.')
+      .replace(/\bAi\b/g, 'AI')
+      .replace(/\bIt\b/g, 'IT');
+  }
+  return trimmed;
+}
+
 export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
   const { portfolio, ui, loc, language } = usePortfolio();
   const { navigateTo, isMultiPageEnabled, focusMode, setFocusMode } = useNavigation();
   const { hero } = portfolio;
 
-  const [stageMode, setStageMode] = useState<'deck' | 'portrait' | 'sculpture'>('deck');
+  // Default to the signature Director Portrait + Live Work Peek composition
+  const [stageMode, setStageMode] = useState<'portrait' | 'deck' | 'sculpture'>('portrait');
 
-  // 3D Interactive Stage Tilt & Specular Light State (rAF-throttled to avoid per-pixel re-renders)
+  // Subtle rAF-throttled 3D perspective parallax for the right editorial stage
   const stageRef = useRef<HTMLDivElement>(null);
   const moveRafRef = useRef<number>(0);
   const pendingCoordsRef = useRef<{ clientX: number; clientY: number } | null>(null);
   const [cardTransform, setCardTransform] = useState({
     rotX: 0,
     rotY: 0,
-    glareX: 50,
-    glareY: 50,
     isHovered: false
   });
 
@@ -70,16 +86,13 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
 
       const x = coords.clientX - rect.left;
       const y = coords.clientY - rect.top;
-
       const normX = (x / rect.width) * 2 - 1;
       const normY = (y / rect.height) * 2 - 1;
 
-      const maxTilt = 10;
+      const maxTilt = 5.5;
       setCardTransform({
         rotX: -normY * maxTilt,
         rotY: normX * maxTilt,
-        glareX: (x / rect.width) * 100,
-        glareY: (y / rect.height) * 100,
         isHovered: true
       });
     });
@@ -91,25 +104,37 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
       moveRafRef.current = 0;
     }
     pendingCoordsRef.current = null;
-    setCardTransform({
-      rotX: 0,
-      rotY: 0,
-      glareX: 50,
-      glareY: 50,
-      isHovered: false
-    });
+    setCardTransform({ rotX: 0, rotY: 0, isHovered: false });
   };
 
-  const rawName = (loc(hero.name) || 'MD. JABER HOSAIN').trim();
-  const nameParts = rawName.split(/\s+/);
+  // Sculptural two-line name split in English (Title Case + Italic Surname)
+  const rawName = (loc(hero.name) || 'MD. Jaber Hosain').trim();
+  const formattedName = language === 'en' ? refineEditorialCase(rawName) : rawName;
+  const nameParts = formattedName.split(/\s+/);
   const line1Name =
     language === 'en' && nameParts.length >= 2
-      ? rawName.toUpperCase().startsWith('MD')
-        ? nameParts.slice(0, 2).join(' ').replace(/^MD\b/i, 'MD.')
-        : nameParts.slice(0, -1).join(' ')
-      : rawName;
+      ? nameParts.slice(0, -1).join(' ')
+      : formattedName;
   const line2Name =
     language === 'en' && nameParts.length >= 2 ? nameParts[nameParts.length - 1] : '';
+
+  const rawBadge =
+    loc(hero.badge) ||
+    (language === 'bn'
+      ? 'ক্রিয়েটিভ ডিরেকশন · ভিডিও ও গ্রাফিক · এআই ওয়ার্কফ্লো'
+      : language === 'ar'
+      ? 'إخراج إبداعي · مونتاج فيديو · تصميم جرافيك'
+      : 'Available for Creative Projects');
+  const refinedBadge = language === 'en' ? refineEditorialCase(rawBadge) : rawBadge;
+
+  const rawTagline =
+    loc(hero.tagline) ||
+    (language === 'bn'
+      ? 'আইডিয়া তৈরি, গল্প সম্পাদনা ও শক্তিশালী ব্র্যান্ড নির্মাণ।'
+      : language === 'ar'
+      ? 'حيث يلتقي الإبداع البصري بالمونتاج وبناء العلامات التجارية.'
+      : 'Creating Ideas, Editing Stories & Building Brands');
+  const refinedTagline = language === 'en' ? refineEditorialCase(rawTagline) : rawTagline;
 
   const youtubeChannelUrl =
     portfolio.contact?.youtubeUrl ||
@@ -118,7 +143,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
     portfolio.contact?.behanceUrl ||
     portfolio.channelLinks?.find((c) => c.id === 'ch-behance')?.url;
 
-  // Dynamic real portfolio assets for the stacked 3D showreel card deck
+  // Dynamic real portfolio assets
   const featuredVideo = portfolio.videos?.[0] || null;
   const featuredProject = portfolio.projects?.[0] || null;
 
@@ -136,16 +161,22 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
     ) || '/assets/jaber_about.png'
   );
 
-  // Focal card switches visually with focusMode or defaults to Portrait/Showreel showcase
-  const primaryCardImage =
-    focusMode === 'video'
-      ? videoThumbSrc
-      : focusMode === 'graphic'
-      ? graphicThumbSrc
-      : portraitSrc;
+  // Active spotlight peek work adapts with focusMode
+  const isGraphicSpotlight = focusMode === 'graphic';
+  const spotlightThumb = isGraphicSpotlight ? graphicThumbSrc : videoThumbSrc;
+  const spotlightLabel = isGraphicSpotlight
+    ? language === 'bn'
+      ? 'গ্রাফিক ও পোস্টার আর্কাইভ'
+      : 'Featured Poster Series'
+    : language === 'bn'
+    ? 'নির্বাচিত ভিডিও শোরিল'
+    : 'Featured Video Reel';
+  const spotlightTitle = isGraphicSpotlight
+    ? loc(featuredProject?.title) || 'Brand & Poster Collection'
+    : loc(featuredVideo?.title) || 'High-Retention Showreel';
 
-  const handleFocalCardAction = () => {
-    if (focusMode === 'graphic' && featuredProject) {
+  const handleFocalWorkAction = () => {
+    if (isGraphicSpotlight && featuredProject) {
       if (onOpenLightbox) {
         onOpenLightbox(featuredProject, 0);
       } else {
@@ -161,609 +192,596 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
       }
       return;
     }
+    if (featuredProject && onOpenLightbox) {
+      onOpenLightbox(featuredProject, 0);
+      return;
+    }
     const el = document.getElementById('case-studies');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Full-width bottom editorial proof metrics (real portfolio data or custom hero counters)
+  const editorialMetrics =
+    hero.showCounters !== false && hero.counters && hero.counters.length > 0
+      ? hero.counters.slice(0, 3).map((c) => ({
+          id: c.id,
+          value: c.value,
+          label: loc(c.label)
+        }))
+      : [
+          {
+            id: 'metric-videos',
+            value: `${Math.max(portfolio.videos?.length || 0, 12)}+`,
+            label: language === 'bn' ? 'ভিডিও ও মোশন প্রজেক্ট' : 'Video & Motion Reels'
+          },
+          {
+            id: 'metric-designs',
+            value: `${Math.max(portfolio.projects?.length || 0, 18)}+`,
+            label: language === 'bn' ? 'ব্র্যান্ড ও পোস্টার ডিজাইন' : 'Brand & Poster Campaigns'
+          },
+          {
+            id: 'metric-services',
+            value: `${Math.max(portfolio.services?.length || 0, 5)}`,
+            label: language === 'bn' ? 'সমন্বিত স্টুডিও দক্ষতা' : 'Integrated Disciplines'
+          }
+        ];
+
   return (
     <>
-    <StudioSectionShell
-      id="home"
-      sectionBgKey="hero"
-      customLayerTarget="hero"
-      className="relative pt-20 sm:pt-26 pb-5 sm:pb-6 px-3 sm:px-6 lg:px-8 bg-transparent overflow-x-clip"
-    >
-      <div className="obsidian-island relative max-w-[1320px] mx-auto rounded-[24px] sm:rounded-[34px] overflow-hidden border border-white/[0.1] shadow-[0_30px_70px_-24px_rgba(13,15,20,0.45)] px-4 sm:px-9 lg:px-12 py-7 sm:py-14">
-        {/* Calibrated Studio Scrim between WebGL canvas and foreground typography */}
-        <div
-          className="hero-contrast-scrim absolute inset-0 z-[1] pointer-events-none"
-          aria-hidden="true"
-        />
-
-        {/* Subtle Cinema Viewfinder Corner Brackets (Pure geometric framing) */}
-        <div
-          aria-hidden="true"
-          className="hidden sm:block pointer-events-none absolute inset-x-6 lg:inset-x-9 top-6 bottom-6 z-[2]"
-        >
-          <span className="hero-viewfinder-corner absolute top-0 left-0 w-5 h-5 border-t border-l border-white/[0.16]" />
-          <span className="hero-viewfinder-corner absolute top-0 right-0 w-5 h-5 border-t border-r border-white/[0.16]" />
-          <span className="hero-viewfinder-corner absolute bottom-0 left-0 w-5 h-5 border-b border-l border-white/[0.16]" />
-          <span className="hero-viewfinder-corner absolute bottom-0 right-0 w-5 h-5 border-b border-r border-white/[0.16]" />
-        </div>
-
-        {/* Interactive Cursor-Lit Architectural Outline Name Backdrop */}
-        <HeroBackdropName />
-
-        <div className="w-full relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,470px)] gap-10 lg:gap-12 items-center">
-            {/* LEFT COLUMN: Cinema Director Identity & Creative-IT Branding */}
-            <div className="relative z-25 min-w-0 flex flex-col items-center text-center lg:items-start lg:text-left rtl:lg:items-start rtl:lg:text-right">
-              {/* Tracked Creative, AI, Social Media, Computer & IT Kicker */}
-              <EditableElement
-                id="hero.badge"
-                label="Hero Studio Kicker"
-                as="div"
-                className="mb-3.5"
-              >
-                <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#A7A298]">
-                  {loc(hero.badge) ||
-                    (language === 'bn'
-                      ? 'ক্রিয়েটিভ · ভিডিও ও গ্রাফিক · AI · সোশ্যাল মিডিয়া · আইটি ও কম্পিউটার'
-                      : language === 'ar'
-                      ? 'إبداع بصري · مونتاج · ذكاء اصطناعي · سوشيال ميديا · تقنية المعلومات'
-                      : 'CREATIVE · VIDEO & GRAPHIC · AI · SOCIAL MEDIA · COMPUTER & IT')}
-                </div>
-              </EditableElement>
-
-              {/* Primary Two-Line Sculptural 3D Metallic Serif Name + Playhead Reveal */}
-              <EditableElement id="hero.name" label="Hero Headline Name" as="div" className="w-full">
-                <div className="relative inline-block max-w-full">
-                  {/* Back 3D Extruded Relief Depth Layer */}
-                  <div
-                    aria-hidden="true"
-                    className="hero-display-name hero-metallic-depth select-none pointer-events-none absolute inset-0 translate-y-[3px] translate-x-[1px] opacity-90"
-                  >
-                    <span className="block">{line1Name}</span>
-                    {line2Name && <span className="block">{line2Name}</span>}
-                  </div>
-
-                  {/* Front Brushed Metallic Chrome/Ivory Face with Timeline Playhead Wipe */}
-                  <h1
-                    className="hero-display-name hero-metallic-text hero-clip-reveal relative z-10 select-text"
-                    aria-label={`${line1Name}${line2Name ? ` ${line2Name}` : ''}`}
-                  >
-                    <span className="sr-only">
-                      {line1Name} {line2Name}
-                    </span>
-                    <span className="block">{line1Name}</span>
-                    {line2Name && <span className="block">{line2Name}</span>}
-                  </h1>
-
-                  {/* Subtle Red Vertical Playhead Beam */}
-                  <span
-                    aria-hidden="true"
-                    className="hero-playhead-beam pointer-events-none absolute -top-2 -bottom-1 w-[2px] bg-[#FF4B5C] shadow-[0_0_12px_rgba(255,75,92,0.85)] z-20"
-                  >
-                    <span className="absolute -top-1 -left-[3px] w-2 h-2 bg-[#FF4B5C]" />
-                  </span>
-                </div>
-              </EditableElement>
-
-              {/* Flowing Creative-Tech Value Headline */}
-              <EditableElement
-                id="hero.tagline"
-                label="Hero Role & Branding"
-                as="div"
-                className="mt-4 max-w-xl"
-              >
-                {language === 'bn' ? (
-                  <p className="font-editorial italic font-normal text-[1.45rem] sm:text-[1.85rem] lg:text-[2.1rem] leading-[1.2] text-[#F4F0E8]">
-                    {loc(hero.tagline) || 'ক্রিয়েটিভিটি, AI ও আধুনিক ভিজ্যুয়াল প্রযুক্তির সমন্বয়।'}
-                  </p>
-                ) : language === 'ar' ? (
-                  <p className="font-editorial italic font-normal text-[1.45rem] sm:text-[1.85rem] lg:text-[2.1rem] leading-[1.2] text-[#F4F0E8]">
-                    {loc(hero.tagline) || 'حيث يلتقي الإبداع البصري بالذكاء الاصطناعي وتقنية المعلومات.'}
-                  </p>
-                ) : (
-                  <p className="font-editorial italic font-normal text-[1.5rem] sm:text-[1.9rem] lg:text-[2.15rem] leading-[1.16] text-[#F4F0E8]">
-                    {loc(hero.tagline) || 'Where Creative Direction Meets AI, Design & IT Precision.'}
-                  </p>
-                )}
-              </EditableElement>
-
-              {/* Concise Multi-Disciplinary Statement */}
-              <EditableElement
-                id="hero.subtitle"
-                label="Hero Supporting Copy"
-                as="div"
-                className="mt-3 mb-7 max-w-lg"
-              >
-                <p className="hero-subtitle-font text-xs sm:text-[14px] leading-relaxed text-[#DDD1BE]/85">
-                  {loc(hero.subtitle) ||
-                    (language === 'bn'
-                      ? 'ভিডিও এডিটিং, মোশন গ্রাফিক্স, ব্র্যান্ড ডিজাইন, সোশ্যাল মিডিয়া ক্যাম্পেইন, এআই ওয়ার্কফ্লো এবং দক্ষ কম্পিউটার অপারেটর ও আইটি সাপোর্টে সম্পূর্ণ সমাধান।'
-                      : language === 'ar'
-                      ? 'مونتاج فيديو، تصميم جرافيك، حملات سوشيال ميديا، أدوات ذكاء اصطناعي وتشغيل أنظمة تقنية باحترافية عالية.'
-                      : 'Delivering high-retention Video Editing, Graphic Design, AI Workflows, Social Media Growth, and Computer & IT Operations under one organized studio workflow.')}
-                </p>
-              </EditableElement>
-
-            {/* Primary CTA Buttons + Signature Calligraphic Mark */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 w-full">
-              {hero.showCtaWork !== false && (
-                <a
-                  href="#case-studies"
-                  onClick={(e) => {
-                    const el = document.getElementById('case-studies');
-                    if (el) {
-                      e.preventDefault();
-                      el.scrollIntoView({ behavior: 'smooth' });
-                    } else if (isMultiPageEnabled) {
-                      e.preventDefault();
-                      navigateTo(hero.ctaWorkUrl || 'videos');
-                    }
-                  }}
-                  className="glass-pill-cta inline-flex items-center justify-center space-x-2 rtl:space-x-reverse px-6 min-h-[44px] py-3 rounded-full text-xs sm:text-[13px] font-semibold shadow-[0_12px_30px_rgba(0,0,0,0.35)] active:scale-[0.98] transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4B5C]"
-                >
-                  <EditableElement id="hero.ctaWork" label="Work Button Text" as="span">
-                    {loc(hero.ctaWork) || 'See the work'}
-                  </EditableElement>
-                  <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
-                </a>
-              )}
-
-              {hero.showCtaContact !== false && (
-                <a
-                  href="#contact-cta"
-                  onClick={(e) => {
-                    const el = document.getElementById('contact-cta');
-                    if (el) {
-                      e.preventDefault();
-                      el.scrollIntoView({ behavior: 'smooth' });
-                    } else if (isMultiPageEnabled) {
-                      e.preventDefault();
-                      navigateTo('contact');
-                    }
-                  }}
-                  className="glass-pill-ghost inline-flex items-center justify-center space-x-2 rtl:space-x-reverse px-6 min-h-[44px] py-3 rounded-full text-xs sm:text-[13px] font-semibold active:scale-[0.98] transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4B5C]"
-                >
-                  <EditableElement id="hero.ctaContact" label="Contact Button Text" as="span">
-                    {loc(hero.ctaContact) ||
-                      (language === 'bn'
-                        ? 'হায়ার করুন'
-                        : language === 'ar'
-                        ? 'وظفني الآن'
-                        : "Let's work together")}
-                  </EditableElement>
-                </a>
-              )}
-
-              {/* Subtle Calligraphic Director Signature */}
-              <div
-                aria-hidden="true"
-                className="hidden sm:flex items-center pl-2 text-[#A7A298] select-none pointer-events-none"
-              >
-                <svg
-                  viewBox="0 0 132 42"
-                  className="w-24 h-8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M18 10c-2 11-5 21-10 25-3 2-6 0-5-3 1-3 7-6 15-7 7-1 10-7 13-13-3 7-5 13-3 14 2 1 6-5 10-10-2 5-3 9-1 10 3 1 8-6 13-14 0 0-3 10-1 11 3 1 9-5 14-9-2 4-2 8 1 8 4 0 10-5 16-8 14-6 28-8 38-7" />
-                </svg>
-              </div>
-            </div>
-
-            {/* Interactive Discipline Focus Switcher (All Portfolio | Video & Motion | Graphic Design) */}
-            {portfolio.showFocusSwitcher !== false && (
-              <EditableElement
-                id="hero.focusSwitcher"
-                label="Discipline Switcher"
-                as="div"
-                className="mt-6 flex flex-col items-center lg:items-start gap-2.5 w-full"
-              >
-                <div className="studio-pill-rail inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#14161C]/90 border border-white/[0.1] backdrop-blur-md">
-                  {(
-                    [
-                      {
-                        id: 'all' as StudioFocusMode,
-                        label: language === 'bn' ? 'সব পোর্টফোলিও' : 'All Portfolio',
-                        icon: Layers
-                      },
-                      {
-                        id: 'video' as StudioFocusMode,
-                        label: language === 'bn' ? 'ভিডিও ও মোশন' : 'Video & Motion',
-                        icon: Video
-                      },
-                      {
-                        id: 'graphic' as StudioFocusMode,
-                        label: language === 'bn' ? 'গ্রাফিক ডিজাইন' : 'Graphic Design',
-                        icon: Palette
-                      }
-                    ]
-                  ).map((item) => {
-                    const ModeIcon = item.icon;
-                    const active = focusMode === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setFocusMode(item.id)}
-                        className={`inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                          active
-                            ? 'bg-[#E4583B] text-white shadow-[0_6px_18px_-4px_rgba(228,88,59,0.55)]'
-                            : 'text-[#A7A298] hover:text-[#F4F0E8] hover:bg-white/[0.04]'
-                        }`}
-                      >
-                        <ModeIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Contextual Quick Links Strip when Video or Graphic focus is active */}
-                {focusMode === 'video' && (
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 text-[11px] text-[#A7A298] pl-1">
-                    <span className="text-[#E4583B] font-medium">
-                      {language === 'bn' ? 'ভিডিও মোড সক্রিয়' : 'Video & Motion Active'}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    {youtubeChannelUrl && (
-                      <>
-                        <a
-                          href={youtubeChannelUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center space-x-1 text-[#F4F0E8] hover:text-[#E4583B] transition-colors"
-                        >
-                          <Youtube className="w-3.5 h-3.5 text-[#FF4B5C]" />
-                          <span>YouTube</span>
-                          <ExternalLink className="w-2.5 h-2.5 text-[#8E8A82]" />
-                        </a>
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('videos')}
-                      className="inline-flex items-center space-x-1 text-[#DDD1BE] hover:text-white cursor-pointer"
-                    >
-                      <span>{language === 'bn' ? 'ভিডিও গ্যালারি পেজ' : 'All Video Reels'}</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </button>
-                  </div>
-                )}
-
-                {focusMode === 'graphic' && (
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 text-[11px] text-[#A7A298] pl-1">
-                    <span className="text-[#E4583B] font-medium">
-                      {language === 'bn' ? 'গ্রাফিক মোড সক্রিয়' : 'Graphic & Brand Active'}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    {behanceChannelUrl && (
-                      <>
-                        <a
-                          href={behanceChannelUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center space-x-1 text-[#F4F0E8] hover:text-[#E4583B] transition-colors"
-                        >
-                          <span className="font-bold text-[#38BDF8]">Bē</span>
-                          <span>Behance</span>
-                          <ExternalLink className="w-2.5 h-2.5 text-[#8E8A82]" />
-                        </a>
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('design')}
-                      className="inline-flex items-center space-x-1 text-[#DDD1BE] hover:text-white cursor-pointer"
-                    >
-                      <span>{language === 'bn' ? 'গ্রাফিক ও পোস্টার পেজ' : 'Open Poster Archive'}</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </button>
-                  </div>
-                )}
-              </EditableElement>
-            )}
-
-            {/* Unboxed Architectural Metrics Row */}
-            {hero.showCounters && hero.counters && hero.counters.length > 0 && (
-              <div className="mt-8 pt-6 border-t border-white/[0.08] grid grid-cols-2 sm:grid-cols-3 gap-6 w-full max-w-lg">
-                {hero.counters.map((c) => (
-                  <div key={c.id}>
-                    <div className="text-2xl sm:text-3xl font-bold text-[#F4F0E8] font-display tabular-nums">
-                      {c.value}
-                    </div>
-                    <div className="text-[11px] text-[#9A958C] tracking-wider uppercase mt-1">
-                      {loc(c.label)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT COLUMN: Stacked 3D Perspective Showreel Card Fan + Interactive Sculpture */}
-          <div className="relative z-10 flex flex-col items-center">
-            <EditableElement
-              id="hero.portrait"
-              label="Hero 3D Showreel & Portrait Stage"
-              as="div"
-              className="w-full flex justify-center"
-            >
-              <div
-                ref={stageRef}
-                data-cursor="drag"
-                onMouseMove={handleMouseMove}
-                onMouseLeave={handleMouseLeave}
-                className="relative w-full max-w-[470px] h-[290px] sm:h-[420px] flex items-center justify-center perspective-1200 select-none"
-              >
-                {/* On-Demand Three.js Interactive 3D Cinema Optics Sculpture (mounts ONLY when 3D mode is active) */}
-                {stageMode === 'sculpture' && (
-                  <div className="absolute inset-0 z-30 opacity-100 scale-100">
-                    <Suspense
-                      fallback={
-                        <div className="w-full h-full flex items-center justify-center">
-                          <div className="w-7 h-7 rounded-full border-2 border-white/20 border-t-[#E4583B] animate-spin" />
-                        </div>
-                      }
-                    >
-                      <HeroSpatialSculpture className="w-full h-full" />
-                    </Suspense>
-                  </div>
-                )}
-
-                {/* FANNED 3D SHOWREEL CARD DECK (Signature Stacked Cinema Frame) */}
-                {stageMode === 'deck' && (
-                  <div
-                    className="relative w-full h-full flex items-center justify-center preserve-3d transition-transform duration-300 ease-out"
-                    style={{
-                      transform: `perspective(1200px) rotateX(${cardTransform.rotX * 0.65}deg) rotateY(${cardTransform.rotY * 0.85}deg)`
-                    }}
-                  >
-                    {/* Back Left Fanned Card (Graphic Poster / Design Preview) */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (featuredProject && onOpenLightbox) {
-                          onOpenLightbox(featuredProject, 0);
-                        } else {
-                          navigateTo('design');
-                        }
-                      }}
-                      aria-label="Open graphic design archive"
-                      className="group/back1 absolute w-[158px] sm:w-[265px] aspect-[16/10] rounded-2xl overflow-hidden border border-white/[0.14] bg-[#161922] shadow-[0_24px_50px_-14px_rgba(0,0,0,0.85)] transition-all duration-500 cursor-pointer hover:border-[#E4583B]/60 z-10"
-                      style={{
-                        transform: `translate3d(${cardTransform.isHovered ? -68 : -38}px, ${
-                          cardTransform.isHovered ? 34 : 22
-                        }px, -60px) rotateZ(-9deg)`
-                      }}
-                    >
-                      <img
-                        src={graphicThumbSrc}
-                        alt="Curated graphic poster preview"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover opacity-75 group-hover/back1:opacity-95 transition-opacity"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-                      <div className="absolute inset-0 bg-gradient-to-tr from-[#E4583B]/15 via-transparent to-transparent pointer-events-none" />
-                    </button>
-
-                    {/* Back Right Fanned Card (Motion / Editing Frame Preview) */}
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('videos')}
-                      aria-label="Open video editing showcase"
-                      className="group/back2 absolute w-[158px] sm:w-[265px] aspect-[16/10] rounded-2xl overflow-hidden border border-white/[0.12] bg-[#14161D] shadow-[0_24px_50px_-14px_rgba(0,0,0,0.85)] transition-all duration-500 cursor-pointer hover:border-white/30 z-10"
-                      style={{
-                        transform: `translate3d(${cardTransform.isHovered ? 68 : 38}px, ${
-                          cardTransform.isHovered ? -26 : -18
-                        }px, -45px) rotateZ(7deg)`
-                      }}
-                    >
-                      <img
-                        src={videoThumbSrc}
-                        alt="Video editing reel preview"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover opacity-70 group-hover/back2:opacity-95 transition-opacity"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                    </button>
-
-                    {/* Primary Front Center Showcase Card */}
-                    <div
-                      onClick={handleFocalCardAction}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleFocalCardAction();
-                        }
-                      }}
-                      className="group relative w-[235px] sm:w-[345px] aspect-[16/10] rounded-2xl overflow-hidden glass-showcase-card p-1.5 z-20 cursor-pointer"
-                      style={{
-                        transform: `translate3d(0, 0, 32px) rotateZ(${
-                          cardTransform.isHovered ? -1 : -3
-                        }deg) scale(${cardTransform.isHovered ? 1.03 : 1})`,
-                        transition: cardTransform.isHovered
-                          ? 'transform 0.12s ease-out'
-                          : 'transform 0.55s cubic-bezier(0.16, 1, 0.3, 1)'
-                      }}
-                    >
-                      <div className="relative w-full h-full rounded-[12px] overflow-hidden bg-[#0E1015]">
-                        <img
-                          src={primaryCardImage}
-                          alt={loc(hero.name) || 'Featured Showreel'}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                          loading="eager"
-                          onError={(e) => {
-                            const img = e.currentTarget as HTMLImageElement;
-                            const fallback = resolveAssetUrl('/assets/jaber_hero.png');
-                            if (img.dataset.fallbackStage === '1') return;
-                            img.dataset.fallbackStage = '1';
-                            img.src = fallback;
-                          }}
-                        />
-
-                        {/* Contrast Scrim */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C10]/75 via-[#0B0C10]/20 to-[#0B0C10]/20" />
-
-                        {/* Calibrated Specular Reflection */}
-                        <div
-                          className="absolute inset-0 pointer-events-none mix-blend-overlay transition-opacity duration-200"
-                          style={{
-                            background: `radial-gradient(circle 280px at ${cardTransform.glareX}% ${cardTransform.glareY}%, rgba(255, 255, 255, 0.36) 0%, rgba(228, 88, 59, 0.14) 45%, transparent 80%)`,
-                            opacity: cardTransform.isHovered ? 1 : 0
-                          }}
-                        />
-
-                        {/* Centered Smoked Glass Action Pill (Inspired by screenshot's central glass pill) */}
-                        <div className="absolute inset-0 flex items-center justify-center p-4">
-                          <span className="inline-flex items-center space-x-2 rtl:space-x-reverse px-4 py-2 rounded-full bg-black/50 group-hover:bg-[#E4583B] text-[#F4F0E8] border border-white/25 group-hover:border-[#E4583B] backdrop-blur-md text-xs font-medium tracking-wide shadow-2xl transition-all duration-200">
-                            <Play className="w-3.5 h-3.5 fill-current" />
-                            <span>
-                              {focusMode === 'graphic'
-                                ? language === 'bn'
-                                  ? 'ডিজাইন দেখুন'
-                                  : 'Explore Posters'
-                                : language === 'bn'
-                                ? 'শোরিল দেখুন'
-                                : 'Watch Showreel'}
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* DEDICATED 3D PORTRAIT MONOLITH VIEW */}
-                {stageMode === 'portrait' && (
-                  <div
-                    className="relative w-[245px] sm:w-[290px] aspect-[3/4] z-20 cursor-grab active:cursor-grabbing"
-                    style={{
-                      transform: `perspective(1000px) rotateX(${cardTransform.rotX}deg) rotateY(${cardTransform.rotY}deg) scale3d(${
-                        cardTransform.isHovered ? 1.025 : 1
-                      }, ${cardTransform.isHovered ? 1.025 : 1}, 1)`,
-                      transition: cardTransform.isHovered
-                        ? 'transform 0.08s ease-out'
-                        : 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)'
-                    }}
-                  >
-                    <div className="relative w-full h-full rounded-[24px] overflow-hidden glass-showcase-card p-2">
-                      <div className="relative w-full h-full rounded-[18px] overflow-hidden bg-[#0E1015]">
-                        <img
-                          src={portraitSrc}
-                          alt={loc(hero.name)}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-top pointer-events-none"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0D0E12]/80 via-transparent to-transparent pointer-events-none" />
-                        {hero.showFloatingBadge !== false && (
-                          <div className="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-2xl glass-showcase-inner flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="text-[11px] font-medium tracking-wider uppercase text-[#F4F0E8] truncate">
-                                {loc(hero.floatingBadgeText) || loc(hero.name) || 'MD JABER HOSAIN'}
-                              </div>
-                              <div className="font-editorial italic text-sm text-[#DDD1BE] truncate">
-                                {language === 'bn'
-                                  ? 'ভিডিও ও গ্রাফিক ডিজাইনার'
-                                  : 'Motion & Visual Direction'}
-                              </div>
-                            </div>
-                            <span className="text-[10px] text-[#8E8A82] tabular-nums shrink-0">
-                              01
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
+      <StudioSectionShell
+        id="home"
+        sectionBgKey="hero"
+        customLayerTarget="hero"
+        className="relative pt-24 sm:pt-28 pb-6 sm:pb-8 px-4 sm:px-6 lg:px-8 bg-transparent overflow-x-clip"
+      >
+        <div className="hero-editorial-shell relative max-w-[1320px] mx-auto rounded-[28px] sm:rounded-[34px] px-5 sm:px-9 lg:px-12 py-7 sm:py-10 lg:py-12">
+          {/* TOP EDITORIAL MASTHEAD STRIP (Clean Unboxed Metadata — Zero Pills, Zero Pulsing Dots) */}
+          <div className="hero-editorial-divider pb-5 mb-7 sm:mb-9 border-b flex flex-wrap items-center justify-between gap-3">
+            <EditableElement id="hero.badge" label="Hero Studio Kicker" as="div">
+              <p className="hero-editorial-kicker text-xs sm:text-[13px] font-medium tracking-[0.04em]">
+                {refinedBadge}
+              </p>
             </EditableElement>
 
-            {/* Interactive 3D Stage Mode Switcher (Showreel Deck | Portrait | 3D Rig) */}
-            <div className="studio-pill-rail mt-3 inline-flex items-center p-1 rounded-full bg-[#14161C]/90 border border-white/[0.1] backdrop-blur-md z-30">
+            <div className="hero-editorial-kicker hidden sm:flex items-center gap-2.5 text-xs tabular-nums">
+              <span>{language === 'bn' ? 'ভিডিও · গ্রাফিক · এআই স্টুডিও' : 'Video · Brand Design · AI Studio'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{language === 'bn' ? 'ঢাকা, বাংলাদেশ' : 'Dhaka, Bangladesh'}</span>
+            </div>
+          </div>
+
+          {/* MAIN 12-COLUMN ASYMMETRIC EDITORIAL SPLIT */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-9 lg:gap-12 items-stretch">
+            {/* LEFT COLUMN (7 cols): Editorial Director Identity, Craft Statement & Discipline Filter */}
+            <div className="lg:col-span-7 flex flex-col justify-between min-w-0">
+              <div className="flex flex-col items-start text-left rtl:text-right">
+                {/* Sculptural Two-Tone Editorial Name */}
+                <EditableElement id="hero.name" label="Hero Headline Name" as="div" className="w-full">
+                  <h1 className="hero-editorial-title text-[2.7rem] sm:text-[3.85rem] lg:text-[4.65rem] text-balance">
+                    <span className="block">{line1Name}</span>
+                    {line2Name && (
+                      <span className="block mt-0.5">
+                        <span className="hero-editorial-title-italic">{line2Name}</span>
+                        <span className="text-[#E4583B]" aria-hidden="true">.</span>
+                      </span>
+                    )}
+                  </h1>
+                </EditableElement>
+
+                {/* Refined Editorial Tagline */}
+                <EditableElement
+                  id="hero.tagline"
+                  label="Hero Role & Branding"
+                  as="div"
+                  className="mt-5 max-w-xl"
+                >
+                  <p className="hero-editorial-tagline font-editorial italic text-[1.35rem] sm:text-[1.7rem] lg:text-[1.95rem] leading-[1.24] text-balance">
+                    {refinedTagline}
+                  </p>
+                </EditableElement>
+
+                {/* Clean Lead Statement */}
+                <EditableElement
+                  id="hero.subtitle"
+                  label="Hero Supporting Copy"
+                  as="div"
+                  className="mt-4 max-w-[54ch]"
+                >
+                  <p className="hero-editorial-body hero-subtitle-font text-[14.5px] sm:text-[15.5px] leading-[1.68]">
+                    {loc(hero.subtitle) ||
+                      (language === 'bn'
+                        ? 'ভিডিও এডিটিং, মোশন গ্রাফিক্স, ব্র্যান্ড ডিজাইন, সোশ্যাল মিডিয়া ক্যাম্পেইন, এআই ওয়ার্কফ্লো এবং দক্ষ কম্পিউটার অপারেটর ও আইটি সাপোর্টে সম্পূর্ণ সমাধান।'
+                        : language === 'ar'
+                        ? 'مونتاج فيديو، تصميم جرافيك، حملات سوشيال ميديا، أدوات ذكاء اصطناعي وتشغيل أنظمة تقنية باحترافية عالية.'
+                        : 'Delivering high-retention Video Editing, Graphic Design, AI Workflows, Social Media Growth, and Computer & IT Operations under one organized studio workflow.')}
+                  </p>
+                </EditableElement>
+
+                {/* Primary & Secondary Action Row + Calligraphic Signature */}
+                <div className="mt-8 flex flex-wrap items-center gap-3 w-full">
+                  {hero.showCtaWork !== false && (
+                    <a
+                      href="#case-studies"
+                      onClick={(e) => {
+                        const el = document.getElementById('case-studies');
+                        if (el) {
+                          e.preventDefault();
+                          el.scrollIntoView({ behavior: 'smooth' });
+                        } else if (isMultiPageEnabled) {
+                          e.preventDefault();
+                          navigateTo(hero.ctaWorkUrl || 'videos');
+                        }
+                      }}
+                      className="hero-editorial-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[46px] rounded-full text-[13px] font-semibold active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E4583B]"
+                    >
+                      <EditableElement id="hero.ctaWork" label="Work Button Text" as="span">
+                        {loc(hero.ctaWork) || (language === 'bn' ? 'আমার কাজ দেখুন' : 'View My Work')}
+                      </EditableElement>
+                      <ArrowUpRight className="w-4 h-4" strokeWidth={1.8} />
+                    </a>
+                  )}
+
+                  {hero.showCtaContact !== false && (
+                    <a
+                      href="#contact-cta"
+                      onClick={(e) => {
+                        const el = document.getElementById('contact-cta');
+                        if (el) {
+                          e.preventDefault();
+                          el.scrollIntoView({ behavior: 'smooth' });
+                        } else if (isMultiPageEnabled) {
+                          e.preventDefault();
+                          navigateTo('contact');
+                        }
+                      }}
+                      className="hero-editorial-btn-secondary inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[46px] rounded-full text-[13px] font-semibold active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E4583B]"
+                    >
+                      <EditableElement id="hero.ctaContact" label="Contact Button Text" as="span">
+                        {loc(hero.ctaContact) ||
+                          (language === 'bn'
+                            ? 'একসাথে কাজ করুন'
+                            : language === 'ar'
+                            ? 'تواصل للعمل معاً'
+                            : "Let's Work Together")}
+                      </EditableElement>
+                    </a>
+                  )}
+
+                  {/* Refined Calligraphic Director Signature */}
+                  <div
+                    aria-hidden="true"
+                    className="hero-editorial-kicker hidden sm:flex items-center pl-2 opacity-70 select-none pointer-events-none"
+                  >
+                    <svg
+                      viewBox="0 0 132 42"
+                      className="w-24 h-8"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M18 10c-2 11-5 21-10 25-3 2-6 0-5-3 1-3 7-6 15-7 7-1 10-7 13-13-3 7-5 13-3 14 2 1 6-5 10-10-2 5-3 9-1 10 3 1 8-6 13-14 0 0-3 10-1 11 3 1 9-5 14-9-2 4-2 8 1 8 4 0 10-5 16-8 14-6 28-8 38-7" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              {/* Discipline Focus Switcher (Anchored cleanly at bottom of Left Column) */}
+              {portfolio.showFocusSwitcher !== false && (
+                <EditableElement
+                  id="hero.focusSwitcher"
+                  label="Discipline Switcher"
+                  as="div"
+                  className="mt-8 pt-6 hero-editorial-divider border-t flex flex-col gap-2.5 w-full"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="hero-editorial-rail inline-flex flex-wrap items-center gap-1 p-1 rounded-xl">
+                      {(
+                        [
+                          {
+                            id: 'all' as StudioFocusMode,
+                            label: language === 'bn' ? 'সব পোর্টফোলিও' : 'All Portfolio',
+                            icon: Layers
+                          },
+                          {
+                            id: 'video' as StudioFocusMode,
+                            label: language === 'bn' ? 'ভিডিও ও মোশন' : 'Video & Motion',
+                            icon: Video
+                          },
+                          {
+                            id: 'graphic' as StudioFocusMode,
+                            label: language === 'bn' ? 'গ্রাফিক ডিজাইন' : 'Graphic Design',
+                            icon: Palette
+                          }
+                        ]
+                      ).map((item) => {
+                        const ModeIcon = item.icon;
+                        const active = focusMode === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setFocusMode(item.id)}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                              active
+                                ? 'hero-editorial-rail-btn-active font-semibold'
+                                : 'hero-editorial-rail-btn'
+                            }`}
+                          >
+                            <ModeIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Clean Unboxed Contextual Quick Links */}
+                    {focusMode === 'video' && (
+                      <div className="hero-editorial-kicker flex flex-wrap items-center gap-2.5 text-xs">
+                        {youtubeChannelUrl && (
+                          <>
+                            <a
+                              href={youtubeChannelUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-medium text-[#E4583B] hover:underline"
+                            >
+                              <Youtube className="w-3.5 h-3.5" />
+                              <span>YouTube</span>
+                              <ExternalLink className="w-3 h-3 opacity-70" />
+                            </a>
+                            <span aria-hidden="true">·</span>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('videos')}
+                          className="inline-flex items-center gap-1 font-medium hover:text-[#E4583B] transition-colors cursor-pointer"
+                        >
+                          <span>{language === 'bn' ? 'সব ভিডিও দেখুন' : 'All Reels'}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    {focusMode === 'graphic' && (
+                      <div className="hero-editorial-kicker flex flex-wrap items-center gap-2.5 text-xs">
+                        {behanceChannelUrl && (
+                          <>
+                            <a
+                              href={behanceChannelUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-medium text-[#E4583B] hover:underline"
+                            >
+                              <span className="font-bold">Bē</span>
+                              <span>Behance</span>
+                              <ExternalLink className="w-3 h-3 opacity-70" />
+                            </a>
+                            <span aria-hidden="true">·</span>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('design')}
+                          className="inline-flex items-center gap-1 font-medium hover:text-[#E4583B] transition-colors cursor-pointer"
+                        >
+                          <span>{language === 'bn' ? 'পোস্টার আর্কাইভ' : 'Poster Archive'}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </EditableElement>
+              )}
+            </div>
+
+            {/* RIGHT COLUMN (5 cols): Editorial Director Portrait + Interactive Showreel Folio */}
+            <div className="lg:col-span-5 flex flex-col justify-between gap-3.5">
+              <EditableElement
+                id="hero.portrait"
+                label="Hero Editorial Portrait & Showreel Stage"
+                as="div"
+                className="flex-1 flex flex-col"
+              >
+                <div
+                  ref={stageRef}
+                  onMouseMove={handleMouseMove}
+                  onMouseLeave={handleMouseLeave}
+                  className="hero-editorial-portrait-frame relative flex-1 min-h-[380px] sm:min-h-[450px] lg:min-h-[480px] rounded-[24px] p-2.5 flex flex-col overflow-hidden transition-transform duration-300 ease-out"
+                  style={{
+                    transform:
+                      stageMode !== 'sculpture'
+                        ? `perspective(1200px) rotateX(${cardTransform.rotX}deg) rotateY(${cardTransform.rotY}deg)`
+                        : undefined
+                  }}
+                >
+                  {/* MODE 1 (DEFAULT): SIGNATURE EDITORIAL PORTRAIT + LIVE FEATURED WORK PEEK */}
+                  {stageMode === 'portrait' && (
+                    <div className="relative flex-1 rounded-[16px] overflow-hidden bg-[#13151B]">
+                      <img
+                        src={portraitSrc}
+                        alt={formattedName}
+                        referrerPolicy="no-referrer"
+                        loading="eager"
+                        className="w-full h-full object-cover object-top transition-transform duration-700 ease-out"
+                        style={{
+                          transform: cardTransform.isHovered ? 'scale(1.035)' : 'scale(1)'
+                        }}
+                        onError={(e) => {
+                          const img = e.currentTarget as HTMLImageElement;
+                          const fallback = resolveAssetUrl('/assets/jaber_about.png');
+                          if (img.dataset.fallbackStage === '1') return;
+                          img.dataset.fallbackStage = '1';
+                          img.src = fallback;
+                        }}
+                      />
+
+                      {/* Measured Editorial Contrast Scrim for Overlays */}
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/18 to-black/10 pointer-events-none"
+                        aria-hidden="true"
+                      />
+
+                      {/* Subtle Top Editorial Folio Index */}
+                      <div className="absolute top-3.5 left-4 right-4 flex items-center justify-between text-[11px] font-medium tracking-wide pointer-events-none">
+                        <span className="hero-media-overlay-sub">
+                          {loc(hero.floatingBadgeText) ||
+                            (language === 'bn' ? 'ক্রিয়েটিভ ডিরেক্টর' : 'Creative Director')}
+                        </span>
+                        <span className="hero-media-overlay-sub font-mono tabular-nums opacity-80">
+                          01 / {new Date().getFullYear()}
+                        </span>
+                      </div>
+
+                      {/* Interactive Docked Featured Showreel / Poster Peek Card */}
+                      <div className="absolute bottom-3 left-3 right-3">
+                        <button
+                          type="button"
+                          onClick={handleFocalWorkAction}
+                          className="hero-editorial-peek-card group w-full p-2.5 rounded-[14px] flex items-center gap-3 text-left rtl:text-right transition-transform duration-200 hover:-translate-y-0.5 cursor-pointer"
+                        >
+                          {/* Crisp 16:10 Live Work Thumbnail */}
+                          <div className="relative w-20 sm:w-24 aspect-[16/10] rounded-[9px] overflow-hidden bg-[#101218] shrink-0">
+                            <img
+                              src={spotlightThumb}
+                              alt={spotlightTitle}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              onError={(e) => {
+                                const img = e.currentTarget as HTMLImageElement;
+                                const fallback = resolveAssetUrl('/assets/jaber_hero.png');
+                                if (img.dataset.fallbackStage === '1') return;
+                                img.dataset.fallbackStage = '1';
+                                img.src = fallback;
+                              }}
+                            />
+                            <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                              <span className="hero-media-overlay-title w-7 h-7 rounded-full bg-[#E4583B] flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                                {isGraphicSpotlight ? (
+                                  <Images className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Play className="w-3 h-3 fill-current ml-0.5" />
+                                )}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Work Metadata & Action */}
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11px] font-semibold text-[#E4583B] truncate">
+                              {spotlightLabel}
+                            </div>
+                            <div className="text-xs sm:text-[13px] font-semibold truncate mt-0.5">
+                              {spotlightTitle}
+                            </div>
+                            <div className="text-[11px] opacity-65 truncate mt-0.5">
+                              {isGraphicSpotlight
+                                ? language === 'bn'
+                                  ? 'পোস্টার প্রিভিউ দেখতে ক্লিক করুন'
+                                  : 'Click to inspect full poster deck'
+                                : language === 'bn'
+                                ? 'ভিডিও শোরিল প্লে করতে ক্লিক করুন'
+                                : 'Click to play featured showreel'}
+                            </div>
+                          </div>
+
+                          <ArrowUpRight className="w-4 h-4 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mr-1" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* MODE 2: INTERACTIVE DUAL SHOWREEL & POSTER FOLIO STACK */}
+                  {stageMode === 'deck' && (
+                    <div className="relative flex-1 rounded-[16px] overflow-hidden grid grid-rows-2 gap-2.5">
+                      {/* Top Card: Featured Video Reel */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (featuredVideo && onOpenVideo) {
+                            onOpenVideo(featuredVideo);
+                          } else {
+                            navigateTo('videos');
+                          }
+                        }}
+                        className="group relative rounded-[14px] overflow-hidden bg-[#12141A] text-left cursor-pointer"
+                      >
+                        <img
+                          src={videoThumbSrc}
+                          alt="Featured video editing showreel"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-black/10" />
+                        <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-3">
+                          <div className="min-w-0">
+                            <span className="hero-media-overlay-sub text-[11px] font-medium block">
+                              {language === 'bn' ? '০১ · ভিডিও এডিটিং' : '01 · Video & Motion'}
+                            </span>
+                            <span className="hero-media-overlay-title text-sm font-semibold truncate block mt-0.5">
+                              {loc(featuredVideo?.title) || 'Watch Featured Showreel'}
+                            </span>
+                          </div>
+                          <span className="hero-media-overlay-title w-9 h-9 rounded-full bg-[#E4583B] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <Play className="w-4 h-4 fill-current ml-0.5" />
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* Bottom Card: Featured Graphic Design Archive */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (featuredProject && onOpenLightbox) {
+                            onOpenLightbox(featuredProject, 0);
+                          } else {
+                            navigateTo('design');
+                          }
+                        }}
+                        className="group relative rounded-[14px] overflow-hidden bg-[#12141A] text-left cursor-pointer"
+                      >
+                        <img
+                          src={graphicThumbSrc}
+                          alt="Featured graphic poster campaign"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-black/10" />
+                        <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-3">
+                          <div className="min-w-0">
+                            <span className="hero-media-overlay-sub text-[11px] font-medium block">
+                              {language === 'bn' ? '০২ · গ্রাফিক ডিজাইন' : '02 · Graphic & Posters'}
+                            </span>
+                            <span className="hero-media-overlay-title text-sm font-semibold truncate block mt-0.5">
+                              {loc(featuredProject?.title) || 'Explore Poster Series'}
+                            </span>
+                          </div>
+                          <span className="hero-media-overlay-title w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 group-hover:bg-[#E4583B] group-hover:border-[#E4583B] transition-colors">
+                            <ArrowUpRight className="w-4 h-4" />
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* MODE 3: ON-DEMAND INTERACTIVE 3D OPTICS SCULPTURE */}
+                  {stageMode === 'sculpture' && (
+                    <div className="relative flex-1 rounded-[16px] overflow-hidden bg-[#0E1015]">
+                      <Suspense
+                        fallback={
+                          <div className="w-full h-full flex items-center justify-center">
+                            <div className="w-7 h-7 rounded-full border-2 border-white/20 border-t-[#E4583B] animate-spin" />
+                          </div>
+                        }
+                      >
+                        <HeroSpatialSculpture className="w-full h-full" />
+                      </Suspense>
+                      <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-[11px] pointer-events-none">
+                        <span className="hero-media-overlay-sub">
+                          {language === 'bn'
+                            ? 'ড্র্যাগ করে ৩D অপটিক্স ঘোরান'
+                            : 'Drag to orbit interactive 3D studio sculpture'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </EditableElement>
+
+              {/* Quiet Neutral Stage View Switcher (No competing second red accent rail) */}
+              <div className="flex items-center justify-center lg:justify-between gap-3">
+                <div className="hero-editorial-rail inline-flex items-center gap-1 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setStageMode('portrait')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      stageMode === 'portrait'
+                        ? 'hero-editorial-stage-btn-active font-semibold'
+                        : 'hero-editorial-rail-btn'
+                    }`}
+                  >
+                    <User className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <span>{language === 'bn' ? 'পোর্ট্রেট' : 'Portrait'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStageMode('deck')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      stageMode === 'deck'
+                        ? 'hero-editorial-stage-btn-active font-semibold'
+                        : 'hero-editorial-rail-btn'
+                    }`}
+                  >
+                    <Layers className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <span>{language === 'bn' ? 'শোরিল ডেক' : 'Showreel'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStageMode('sculpture')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      stageMode === 'sculpture'
+                        ? 'hero-editorial-stage-btn-active font-semibold'
+                        : 'hero-editorial-rail-btn'
+                    }`}
+                  >
+                    <Box className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <span>{language === 'bn' ? '৩D অপটিক্স' : '3D Optics'}</span>
+                  </button>
+                </div>
+
+                <span className="hero-editorial-kicker hidden xl:inline text-[11px] tabular-nums">
+                  {stageMode === 'portrait'
+                    ? '01 / Profile'
+                    : stageMode === 'deck'
+                    ? '02 / Folio'
+                    : '03 / 3D Rig'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* FULL-WIDTH BOTTOM PROOF LEDGER & SCROLL ANCHOR ROW */}
+          <div className="hero-editorial-divider mt-9 pt-6 border-t grid grid-cols-2 lg:grid-cols-4 gap-6 items-end">
+            {editorialMetrics.map((metric) => (
+              <div key={metric.id} className="min-w-0">
+                <div className="hero-editorial-metric-value text-2xl sm:text-[1.75rem] font-semibold font-display tabular-nums leading-none">
+                  {metric.value}
+                </div>
+                <div className="hero-editorial-metric-label text-xs mt-1.5 truncate">
+                  {metric.label}
+                </div>
+              </div>
+            ))}
+
+            <div className="col-span-2 lg:col-span-1 flex items-center justify-start lg:justify-end">
               <button
                 type="button"
-                onClick={() => setStageMode('deck')}
-                className={`inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-1.5 rounded-full text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  stageMode === 'deck'
-                    ? 'bg-[#E4583B] text-white'
-                    : 'text-[#A7A298] hover:text-[#F4F0E8]'
-                }`}
+                onClick={() => {
+                  const target = document.getElementById('featured-stage');
+                  if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                  } else {
+                    window.scrollBy({ top: window.innerHeight * 0.85, behavior: 'smooth' });
+                  }
+                }}
+                className="hero-editorial-kicker group inline-flex items-center gap-2 text-xs font-medium hover:text-[#E4583B] transition-colors cursor-pointer py-1"
+                aria-label={ui.hero.scrollDown}
               >
-                <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>{language === 'bn' ? '৩D ডেক' : 'Showreel Deck'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStageMode('portrait')}
-                className={`inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-1.5 rounded-full text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  stageMode === 'portrait'
-                    ? 'bg-[#E4583B] text-white'
-                    : 'text-[#A7A298] hover:text-[#F4F0E8]'
-                }`}
-              >
-                <User className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>{language === 'bn' ? 'পোর্ট্রেট' : 'Portrait'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStageMode('sculpture')}
-                className={`inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-1.5 rounded-full text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  stageMode === 'sculpture'
-                    ? 'bg-[#E4583B] text-white'
-                    : 'text-[#A7A298] hover:text-[#F4F0E8]'
-                }`}
-              >
-                <Box className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>{language === 'bn' ? '৩D অপটিক্স' : '3D Optics'}</span>
+                <span>{ui.hero.scrollDown}</span>
+                <ArrowDown
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-y-0.5"
+                  strokeWidth={1.7}
+                />
               </button>
             </div>
           </div>
         </div>
+      </StudioSectionShell>
 
-          {/* Clean Scroll Anchor Row Inside Obsidian Frame */}
-          <div className="mt-8 pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-4 text-xs text-[#A7A298]">
-            <span>
-              {language === 'bn'
-                ? 'থ্রিডি স্পেস সক্রিয় · মাউস বা স্ক্রল করে গভীরতা অনুভব করুন'
-                : 'Interactive 3D Spatial Portfolio · Frame by Frame'}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => {
-                const target = document.getElementById('featured-stage');
-                if (target) {
-                  target.scrollIntoView({ behavior: 'smooth' });
-                } else {
-                  window.scrollBy({ top: window.innerHeight * 0.85, behavior: 'smooth' });
-                }
-              }}
-              className="inline-flex items-center space-x-2 rtl:space-x-reverse text-xs tracking-wide text-[#DDD1BE] hover:text-white transition-colors cursor-pointer"
-              aria-label={ui.hero.scrollDown}
-            >
-              <span>{ui.hero.scrollDown}</span>
-              <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.4} />
-            </button>
-          </div>
-        </div>
-      </div>
-    </StudioSectionShell>
-
-    {/* Floating 3D Tool, AI, Social Media & IT Discipline Marquee Directly Beneath Hero */}
-    <StudioSkillMarquee3D />
+      {/* Discipline & Tool Marquee Ribbon Directly Beneath Hero */}
+      <StudioSkillMarquee3D />
     </>
   );
 };

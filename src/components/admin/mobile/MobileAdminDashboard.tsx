@@ -27,9 +27,12 @@ import {
   RefreshCw,
   User,
   Wand2,
-  Loader2
+  Loader2,
+  Undo2,
+  Redo2
 } from 'lucide-react';
 import { usePortfolio } from '../../../context/PortfolioContext';
+import { useDesignOverrides } from '../../../context/DesignOverridesContext';
 import {
   auth,
   signInWithEmailAndPassword,
@@ -90,16 +93,22 @@ import { ContactPage } from '../../pages/ContactPage';
 import { Footer } from '../../Footer';
 import { VideoModal } from '../../VideoModal';
 import { LightboxModal } from '../../LightboxModal';
+import { RecycleBinPanel } from '../RecycleBinPanel';
+import { ThemeLiveEditView } from '../liveEdit/ThemeLiveEditView';
 
 interface MobileAdminDashboardProps {
   onBackToSite: () => void;
+  initialTab?: string;
 }
 
 type MobileTab = 'overview' | AdminGroupId;
 type SubSection = string | null;
 type PreviewPageId = 'home' | 'about' | 'videos' | 'design' | 'skills' | 'contact';
 
-export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBackToSite }) => {
+export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
+  onBackToSite,
+  initialTab
+}) => {
   const {
     portfolio,
     draftPortfolio,
@@ -113,18 +122,47 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
     currentUser,
     fetchLeads,
     updateLeadStatus,
-    exportPortfolioBackup
+    exportPortfolioBackup,
+    trashBin,
+    canUndoDraft,
+    canRedoDraft,
+    undoDraft,
+    redoDraft
   } = usePortfolio();
 
+  const { overrides, domOverrides, deletedLayers } = useDesignOverrides();
+
+  const totalTrashCount =
+    trashBin.length +
+    Object.values(overrides).filter((o) => o.hidden).length +
+    Object.values(domOverrides).filter((o) => o.hidden).length +
+    deletedLayers.length +
+    Object.values(draftPortfolio.homeSectionVisibility || {}).filter((v) => v === false).length;
+
   // Navigation states
-  const [activeTab, setActiveTab] = useState<MobileTab>('overview');
-  const [activeSection, setActiveSection] = useState<SubSection>(null);
+  const [activeTab, setActiveTab] = useState<MobileTab>(() =>
+    initialTab === 'trash' ? 'trash' : 'overview'
+  );
+  const [activeSection, setActiveSection] = useState<SubSection>(() =>
+    initialTab === 'trash' ? 'trash-bin' : null
+  );
+  const [isLiveEditOpen, setIsLiveEditOpen] = useState(false);
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [wasPreviewDraft, setWasPreviewDraft] = useState(false);
   const [previewPage, setPreviewPage] = useState<PreviewPageId>('home');
   const [previewVideo, setPreviewVideo] = useState<VideoShowcaseItem | null>(null);
   const [previewProject, setPreviewProject] = useState<ProjectItem | null>(null);
   const [previewLightboxIndex, setPreviewLightboxIndex] = useState(0);
+
+  useEffect(() => {
+    if (initialTab === 'trash') {
+      setActiveTab('trash');
+      setActiveSection('trash-bin');
+    } else if (initialTab === 'overview') {
+      setActiveTab('overview');
+      setActiveSection(null);
+    }
+  }, [initialTab]);
 
   // Authentication states (Strictly identical to Desktop Admin)
   const [usernameInput, setUsernameInput] = useState('jabirbd');
@@ -546,10 +584,10 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
   };
 
   useEffect(() => {
-    if (activeSection === 'leads' && isAdmin) {
+    if ((activeSection === 'leads' || activeTab === 'overview') && isAdmin) {
       loadLeadsData();
     }
-  }, [activeSection, isAdmin]);
+  }, [activeSection, activeTab, isAdmin]);
 
   // Mobile Media Uploader Handler (Resize max 1600px, 0.8 quality, store in Firebase Storage)
   const handleMobileFileUpload = async (
@@ -785,6 +823,13 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
         onBackToSite={onBackToSite}
       />
     );
+  }
+
+  // ==========================================
+  // 1B. FULLSCREEN UNIVERSAL LIVE VISUAL EDITOR ON MOBILE
+  // ==========================================
+  if (isLiveEditOpen) {
+    return <ThemeLiveEditView initialPage="home" onExit={() => setIsLiveEditOpen(false)} />;
   }
 
   // ==========================================
@@ -2698,6 +2743,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
       case 'home-stats-testimonials':
         return <StatsTestimonialsEditor onNotify={showToast} />;
 
+      case 'trash-bin':
+        return <RecycleBinPanel />;
+
       default:
         return null;
     }
@@ -2760,11 +2808,31 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center space-x-2 rtl:space-x-reverse shrink-0">
+        <div className="flex items-center space-x-1.5 rtl:space-x-reverse shrink-0">
+          <button
+            type="button"
+            onClick={undoDraft}
+            disabled={!canUndoDraft}
+            className="p-2 rounded-lg bg-[#171A21] border border-white/[0.08] text-[#D7D2C8] hover:text-white disabled:opacity-30 min-h-[40px] min-w-[40px] flex items-center justify-center"
+            title="Undo Last Change"
+          >
+            <Undo2 className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={redoDraft}
+            disabled={!canRedoDraft}
+            className="p-2 rounded-lg bg-[#171A21] border border-white/[0.08] text-[#D7D2C8] hover:text-white disabled:opacity-30 min-h-[40px] min-w-[40px] flex items-center justify-center"
+            title="Redo Change"
+          >
+            <Redo2 className="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             onClick={openLivePreview}
-            className="p-2 rounded-lg bg-[#171A21] border border-white/[0.08] text-[#D7D2C8] hover:text-white min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="p-2 rounded-lg bg-[#171A21] border border-white/[0.08] text-[#D7D2C8] hover:text-white min-h-[40px] min-w-[40px] flex items-center justify-center"
             title="Live Draft Preview on Mobile"
           >
             <Eye className="w-4 h-4 text-[#E4583B]" />
@@ -2774,10 +2842,10 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
             type="button"
             onClick={handlePublishLive}
             disabled={publishing}
-            className="px-3.5 py-2 rounded-lg font-semibold text-xs text-white bg-[#E4583B] hover:bg-[#D0492D] flex items-center space-x-1.5 disabled:opacity-50 min-h-[44px]"
+            className="px-3 py-2 rounded-lg font-semibold text-xs text-white bg-[#E4583B] hover:bg-[#D0492D] flex items-center space-x-1.5 disabled:opacity-50 min-h-[40px]"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{publishing ? 'Publishing...' : 'Publish'}</span>
+            <span>{publishing ? '...' : 'Publish'}</span>
           </button>
         </div>
       </header>
@@ -2888,7 +2956,7 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                     <div className="p-3 rounded-xl bg-[#0B0C0F] border border-white/[0.06] text-center">
                       <span className="text-lg font-bold tabular-nums text-[#E4583B]">
                         {draftPortfolio.projects?.length || 0}
@@ -2910,30 +2978,52 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
                       </span>
                       <p className="text-[11px] text-[#8E8A82] mt-0.5">Leads</p>
                     </div>
+                    <div
+                      onClick={() => {
+                        setActiveTab('trash');
+                        setActiveSection('trash-bin');
+                      }}
+                      className="p-3 rounded-xl bg-[#0B0C0F] border border-white/[0.06] text-center cursor-pointer"
+                    >
+                      <span className={`text-lg font-bold tabular-nums ${totalTrashCount > 0 ? 'text-rose-400' : 'text-[#A7A298]'}`}>
+                        {totalTrashCount}
+                      </span>
+                      <p className="text-[11px] text-[#8E8A82] mt-0.5">Trash Bin</p>
+                    </div>
                   </div>
 
-                  {/* One-Tap Interactive Draft Preview Launcher */}
+                  {/* Primary Live Visual Editor Launcher */}
                   <button
                     type="button"
-                    onClick={openLivePreview}
+                    onClick={() => setIsLiveEditOpen(true)}
                     className="w-full py-3 rounded-xl bg-[#E4583B] hover:bg-[#D0492D] text-xs font-semibold text-white flex items-center justify-center space-x-2 min-h-[48px]"
                   >
-                    <Eye className="w-4 h-4" />
-                    <span>Launch Live Draft Preview</span>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Open Live Visual Editor</span>
                   </button>
 
-                  {/* Backup JSON Button */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      exportPortfolioBackup();
-                      showToast('Backup JSON downloaded successfully!');
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-[#171A21] hover:bg-[#1E222B] border border-white/[0.08] text-xs text-[#D7D2C8] hover:text-white flex items-center justify-center space-x-2 min-h-[44px]"
-                  >
-                    <Download className="w-4 h-4 text-[#E4583B]" />
-                    <span>Download Backup JSON</span>
-                  </button>
+                  {/* Interactive Draft Preview & Backup JSON */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={openLivePreview}
+                      className="py-2.5 rounded-xl bg-[#171A21] hover:bg-[#1E222B] border border-white/[0.08] text-xs text-[#D7D2C8] hover:text-white flex items-center justify-center space-x-1.5 min-h-[44px]"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-[#E4583B]" />
+                      <span>Preview Site</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        exportPortfolioBackup();
+                        showToast('Backup JSON downloaded successfully!');
+                      }}
+                      className="py-2.5 rounded-xl bg-[#171A21] hover:bg-[#1E222B] border border-white/[0.08] text-xs text-[#D7D2C8] hover:text-white flex items-center justify-center space-x-1.5 min-h-[44px]"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#E4583B]" />
+                      <span>Backup JSON</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Admin Groups Grid */}
@@ -2942,27 +3032,40 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
                     Content Sections
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {ADMIN_GROUPS.map((group) => {
+                    {ADMIN_GROUPS.filter((g) => g.id !== 'overview').map((group) => {
                       const Icon = group.icon;
                       return (
                         <button
                           key={group.id}
                           type="button"
                           onClick={() => {
-                            setActiveTab(group.id);
-                            setActiveSection(null);
+                            if (group.id === 'trash') {
+                              setActiveTab('trash');
+                              setActiveSection('trash-bin');
+                            } else {
+                              setActiveTab(group.id);
+                              setActiveSection(null);
+                            }
                           }}
                           className="p-3.5 rounded-xl bg-[#121419] hover:bg-[#171A21] border border-white/[0.08] hover:border-[#E4583B]/40 text-left transition-colors min-h-[56px] flex items-center space-x-3"
                         >
-                          <div className="w-9 h-9 rounded-lg bg-[#171A21] border border-white/[0.08] text-[#E4583B] flex items-center justify-center shrink-0">
+                          <div className={`w-9 h-9 rounded-lg bg-[#171A21] border border-white/[0.08] flex items-center justify-center shrink-0 ${group.id === 'trash' && totalTrashCount > 0 ? 'text-rose-400' : 'text-[#E4583B]'}`}>
                             <Icon className="w-4 h-4" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-xs font-semibold text-[#F4F0E8] truncate">{group.label}</p>
-                              <span className="text-[11px] text-[#6F6B64] tabular-nums shrink-0">
-                                {group.subSections.length}
-                              </span>
+                              {group.id === 'trash' ? (
+                                totalTrashCount > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-semibold tabular-nums shrink-0">
+                                    {totalTrashCount}
+                                  </span>
+                                )
+                              ) : (
+                                <span className="text-[11px] text-[#6F6B64] tabular-nums shrink-0">
+                                  {group.subSections.length}
+                                </span>
+                              )}
                             </div>
                             <p className="text-[11px] text-[#8E8A82] truncate mt-0.5">{group.desc}</p>
                           </div>
@@ -2970,17 +3073,6 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
                       );
                     })}
                   </div>
-                </div>
-
-                {/* Theme Live Edit Note for Mobile */}
-                <div className="p-3.5 rounded-xl bg-[#121419] border border-white/[0.08] space-y-1 mt-2">
-                  <div className="flex items-center space-x-2 text-xs font-semibold text-[#EAE5DC]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#E4583B]" />
-                    <span>Theme Live Edit</span>
-                  </div>
-                  <p className="text-xs text-[#8E8A82] leading-relaxed">
-                    Open on desktop to click and customize visual typography or layout spacing live.
-                  </p>
                 </div>
 
                 {/* Back to Public Site */}
@@ -2997,6 +3089,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
 
             {/* GROUP SUB-SECTIONS */}
             {activeTab !== 'overview' && (() => {
+              if (activeTab === 'trash') {
+                return <RecycleBinPanel />;
+              }
               const currentGroup = ADMIN_GROUPS.find((g) => g.id === activeTab);
               if (!currentGroup) return null;
               const GroupIcon = currentGroup.icon;
@@ -3070,18 +3165,25 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
             <Layers className="w-4 h-4" />
             <span className="text-[10px]">Home</span>
           </button>
-          {ADMIN_GROUPS.map((grp) => {
+          {ADMIN_GROUPS.filter((grp) => grp.id !== 'overview').map((grp) => {
             const GrpIcon = grp.icon;
-            const isActive = activeTab === grp.id && !activeSection;
+            const isActive =
+              (activeTab === grp.id && !activeSection) ||
+              (grp.id === 'trash' && activeSection === 'trash-bin');
             return (
               <button
                 key={grp.id}
                 type="button"
                 onClick={() => {
-                  setActiveTab(grp.id);
-                  setActiveSection(null);
+                  if (grp.id === 'trash') {
+                    setActiveTab('trash');
+                    setActiveSection('trash-bin');
+                  } else {
+                    setActiveTab(grp.id);
+                    setActiveSection(null);
+                  }
                 }}
-                className={`px-2.5 py-1.5 rounded-lg flex flex-col items-center justify-center space-y-0.5 transition-colors shrink-0 min-w-[62px] min-h-[44px] ${
+                className={`relative px-2.5 py-1.5 rounded-lg flex flex-col items-center justify-center space-y-0.5 transition-colors shrink-0 min-w-[62px] min-h-[44px] ${
                   isActive
                     ? 'bg-[#E4583B]/15 text-[#F07C63] border border-[#E4583B]/40 font-semibold'
                     : 'text-[#8E8A82] hover:text-white'
@@ -3089,8 +3191,13 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({ onBa
               >
                 <GrpIcon className="w-4 h-4" />
                 <span className="text-[10px] truncate max-w-[68px]">
-                  {grp.label.split(' ')[0]}
+                  {grp.id === 'trash' ? 'Trash' : grp.label.split(' ')[0]}
                 </span>
+                {grp.id === 'trash' && totalTrashCount > 0 && (
+                  <span className="absolute top-1 right-1.5 min-w-[14px] h-[14px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                    {totalTrashCount}
+                  </span>
+                )}
               </button>
             );
           })}

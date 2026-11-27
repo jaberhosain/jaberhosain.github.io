@@ -14,7 +14,7 @@ import {
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { initialPortfolioData, defaultThemeColors, defaultThemeFonts } from '../data/initialPortfolio';
-import { PortfolioConfig, Lead, Language, LocalizedText, ThemeId } from '../types/portfolio';
+import { PortfolioConfig, Lead, Language, LocalizedText, ThemeId, TrashItem, TrashItemKind } from '../types/portfolio';
 import { translations, UITranslations } from '../translations/ui';
 import { normalizeDirectImageUrl } from '../lib/imageUrlResolver';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -37,6 +37,17 @@ interface PortfolioContextType {
   customAccentColor: string;
   setCustomAccentColor: (color: string) => void;
   updateDraft: (updater: (prev: PortfolioConfig) => PortfolioConfig) => void;
+  canUndoDraft: boolean;
+  canRedoDraft: boolean;
+  undoDraft: () => void;
+  redoDraft: () => void;
+  revertDraftToPublished: () => void;
+  trashBin: TrashItem[];
+  moveToTrash: (item: Omit<TrashItem, 'trashId' | 'deletedAt'>) => void;
+  restoreTrashItem: (trashId: string) => void;
+  restoreAllTrash: () => void;
+  permanentlyDeleteTrashItem: (trashId: string) => void;
+  emptyTrash: () => void;
   saveDraftToDatabase: () => Promise<void>;
   publishToLive: () => Promise<void>;
   submitContactLead: (data: Omit<Lead, 'id' | 'createdAt' | 'status'>) => Promise<boolean>;
@@ -72,6 +83,28 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
   const hasUnsavedEditsRef = useRef<boolean>(false);
   const lastSyncedDraftUpdatedAtRef = useRef<string | null>(null);
   const lastGoodPublishedRef = useRef<PortfolioConfig | null>(null);
+  const draftPortfolioRef = useRef<PortfolioConfig>(initialPortfolioData);
+  draftPortfolioRef.current = draftPortfolio;
+
+  // 30-step Draft Undo/Redo history stacks
+  const draftUndoStackRef = useRef<PortfolioConfig[]>([]);
+  const draftRedoStackRef = useRef<PortfolioConfig[]>([]);
+  const [canUndoDraft, setCanUndoDraft] = useState<boolean>(false);
+  const [canRedoDraft, setCanRedoDraft] = useState<boolean>(false);
+
+  // Unified Recycle Bin (persisted to admin-only portfolio/trash_bin + localStorage fallback)
+  const [trashBin, setTrashBin] = useState<TrashItem[]>(() => {
+    try {
+      const raw = localStorage.getItem('jabir_trash_bin_backup');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [lastTrashToast, setLastTrashToast] = useState<{ trashId: string; title: string } | null>(null);
+  const trashToastTimerRef = useRef<number | null>(null);
 
   // Language state initialized from localStorage
   const [language, setLanguageState] = useState<Language>(() => {
@@ -497,6 +530,292 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
     };
   }, [isAdmin]);
 
+  // 3. ADMIN RECYCLE BIN: load private portfolio/trash_bin when admin logs in
+  useEffect(() => {
+    if (!isAdmin) return;
+    let mounted = true;
+    const loadTrash = async () => {
+      try {
+        const snap = await getDoc(doc(db, 'portfolio', 'trash_bin'));
+        if (!mounted) return;
+        if (snap.exists()) {
+          const data = snap.data() as { items?: TrashItem[] };
+          if (Array.isArray(data.items)) {
+            setTrashBin(data.items);
+            try {
+              localStorage.setItem('jabir_trash_bin_backup', JSON.stringify(data.items));
+            } catch {}
+          }
+        }
+      } catch (err) {
+        console.warn('Trash bin cloud read note (using local fallback):', err);
+      }
+    };
+    loadTrash();
+    return () => {
+      mounted = false;
+    };
+  }, [isAdmin]);
+
+  const persistTrashBin = (nextItems: TrashItem[]) => {
+    const capped = nextItems.slice(0, 60);
+    setTrashBin(capped);
+    try {
+      localStorage.setItem('jabir_trash_bin_backup', JSON.stringify(capped));
+    } catch {}
+    if (isAdmin) {
+      setDoc(doc(db, 'portfolio', 'trash_bin'), {
+        updatedAt: new Date().toISOString(),
+        items: capped
+      }).catch((err) => {
+        console.warn('Trash bin cloud sync note:', err);
+      });
+    }
+  };
+
+  const triggerTrashToast = (trashId: string, title: string) => {
+    setLastTrashToast({ trashId, title });
+    if (trashToastTimerRef.current) {
+      window.clearTimeout(trashToastTimerRef.current);
+    }
+    trashToastTimerRef.current = window.setTimeout(() => {
+      setLastTrashToast(null);
+    }, 8500);
+  };
+
+  const extractItemLabel = (item: any, fallback: string): string => {
+    if (!item || typeof item !== 'object') return fallback;
+    const candidate =
+      item.title ||
+      item.name ||
+      item.clientName ||
+      item.institution ||
+      item.label ||
+      item.platform ||
+      item.value;
+    if (!candidate) return fallback;
+    if (typeof candidate === 'string') return candidate.trim() || fallback;
+    return candidate.bn || candidate.en || candidate.ar || fallback;
+  };
+
+  const detectDeletedItems = (prev: PortfolioConfig, next: PortfolioConfig): TrashItem[] => {
+    const now = new Date().toISOString();
+    const collected: TrashItem[] = [];
+
+    const checkArray = (
+      kind: TrashItemKind,
+      subtitle: string,
+      prevArr?: any[],
+      nextArr?: any[]
+    ) => {
+      if (!Array.isArray(prevArr) || prevArr.length === 0) return;
+      const nextList = Array.isArray(nextArr) ? nextArr : [];
+      if (nextList.length >= prevArr.length) return;
+
+      const nextIds = new Set(
+        nextList.map((item, idx) => String(item?.id || item?.step || `idx-${idx}`))
+      );
+
+      prevArr.forEach((item, origIdx) => {
+        const key = String(item?.id || item?.step || `idx-${origIdx}`);
+        if (!nextIds.has(key)) {
+          collected.push({
+            trashId: `trash-${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            kind,
+            title: extractItemLabel(item, subtitle),
+            subtitle,
+            deletedAt: now,
+            originalIndex: origIdx,
+            payload: JSON.parse(JSON.stringify(item))
+          });
+        }
+      });
+    };
+
+    checkArray('project', 'Graphic Project', prev.projects, next.projects);
+    checkArray('video', 'Video Showcase', prev.videos, next.videos);
+    checkArray('bestGraphic', 'Graphic Best Work', prev.bestGraphicWorks, next.bestGraphicWorks);
+    checkArray('bestVideo', 'Video Best Work', prev.bestVideoWorks, next.bestVideoWorks);
+    checkArray('caseStudy', 'Case Study', prev.caseStudies, next.caseStudies);
+    checkArray('service', 'Service', prev.services, next.services);
+    checkArray('skill', 'Skill Group', prev.skills, next.skills);
+    checkArray('testimonial', 'Client Testimonial', prev.testimonials, next.testimonials);
+    checkArray('workflow', 'Workflow Step', prev.workflow, next.workflow);
+    checkArray('academic', 'Academic Record', prev.academicRecords, next.academicRecords);
+    checkArray('institute', 'Training Institute', prev.professionalInstitutes, next.professionalInstitutes);
+    checkArray('social', 'Social Link', prev.socialLinks, next.socialLinks);
+    checkArray('homeStat', 'Home Stat', prev.homeStats, next.homeStats);
+    checkArray('heroCounter', 'Hero Counter', prev.hero?.counters, next.hero?.counters);
+
+    return collected;
+  };
+
+  const moveToTrash = (item: Omit<TrashItem, 'trashId' | 'deletedAt'>) => {
+    const entry: TrashItem = {
+      ...item,
+      trashId: `trash-${item.kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      deletedAt: new Date().toISOString()
+    };
+    persistTrashBin([entry, ...trashBin]);
+    triggerTrashToast(entry.trashId, entry.title);
+  };
+
+  const syncDraftHistoryFlags = () => {
+    setCanUndoDraft(draftUndoStackRef.current.length > 0);
+    setCanRedoDraft(draftRedoStackRef.current.length > 0);
+  };
+
+  const applyDraftWithoutAutoTrash = (next: PortfolioConfig, markUnsaved = true) => {
+    if (markUnsaved) {
+      hasUnsavedEditsRef.current = true;
+      setCloudSyncStatus('NOT saved to cloud');
+    }
+    setDraftPortfolio(next);
+    try {
+      localStorage.setItem(
+        'jabir_draft_local_backup',
+        JSON.stringify({
+          ...next,
+          updatedAt: new Date().toISOString()
+        })
+      );
+    } catch {}
+  };
+
+  const undoDraft = () => {
+    if (draftUndoStackRef.current.length === 0) return;
+    const previous = draftUndoStackRef.current.pop()!;
+    draftRedoStackRef.current.push(JSON.parse(JSON.stringify(draftPortfolio)));
+    if (draftRedoStackRef.current.length > 30) draftRedoStackRef.current.shift();
+    syncDraftHistoryFlags();
+    applyDraftWithoutAutoTrash(previous, true);
+  };
+
+  const redoDraft = () => {
+    if (draftRedoStackRef.current.length === 0) return;
+    const next = draftRedoStackRef.current.pop()!;
+    draftUndoStackRef.current.push(JSON.parse(JSON.stringify(draftPortfolio)));
+    if (draftUndoStackRef.current.length > 30) draftUndoStackRef.current.shift();
+    syncDraftHistoryFlags();
+    applyDraftWithoutAutoTrash(next, true);
+  };
+
+  const revertDraftToPublished = () => {
+    draftUndoStackRef.current.push(JSON.parse(JSON.stringify(draftPortfolio)));
+    if (draftUndoStackRef.current.length > 30) draftUndoStackRef.current.shift();
+    draftRedoStackRef.current = [];
+    syncDraftHistoryFlags();
+    const cleanPub = JSON.parse(JSON.stringify(portfolio));
+    applyDraftWithoutAutoTrash(cleanPub, true);
+  };
+
+  const reinsertItemAt = <T,>(arr: T[] | undefined, item: T, origIdx?: number): T[] => {
+    const list = Array.isArray(arr) ? [...arr] : [];
+    const safeIdx =
+      typeof origIdx === 'number' && origIdx >= 0 && origIdx <= list.length ? origIdx : list.length;
+    list.splice(safeIdx, 0, item);
+    return list;
+  };
+
+  const applyRestoreItemToDraft = (cfg: PortfolioConfig, item: TrashItem): PortfolioConfig => {
+    const payload = JSON.parse(JSON.stringify(item.payload));
+    switch (item.kind) {
+      case 'project':
+        return { ...cfg, projects: reinsertItemAt(cfg.projects, payload, item.originalIndex) };
+      case 'video':
+        return { ...cfg, videos: reinsertItemAt(cfg.videos, payload, item.originalIndex) };
+      case 'bestGraphic':
+        return { ...cfg, bestGraphicWorks: reinsertItemAt(cfg.bestGraphicWorks, payload, item.originalIndex) };
+      case 'bestVideo':
+        return { ...cfg, bestVideoWorks: reinsertItemAt(cfg.bestVideoWorks, payload, item.originalIndex) };
+      case 'caseStudy':
+        return { ...cfg, caseStudies: reinsertItemAt(cfg.caseStudies, payload, item.originalIndex) };
+      case 'service':
+        return { ...cfg, services: reinsertItemAt(cfg.services, payload, item.originalIndex) };
+      case 'skill':
+        return { ...cfg, skills: reinsertItemAt(cfg.skills, payload, item.originalIndex) };
+      case 'testimonial':
+        return { ...cfg, testimonials: reinsertItemAt(cfg.testimonials, payload, item.originalIndex) };
+      case 'workflow':
+        return { ...cfg, workflow: reinsertItemAt(cfg.workflow, payload, item.originalIndex) };
+      case 'academic':
+        return { ...cfg, academicRecords: reinsertItemAt(cfg.academicRecords, payload, item.originalIndex) };
+      case 'institute':
+        return {
+          ...cfg,
+          professionalInstitutes: reinsertItemAt(cfg.professionalInstitutes, payload, item.originalIndex)
+        };
+      case 'social':
+        return { ...cfg, socialLinks: reinsertItemAt(cfg.socialLinks, payload, item.originalIndex) };
+      case 'homeStat':
+        return { ...cfg, homeStats: reinsertItemAt(cfg.homeStats, payload, item.originalIndex) };
+      case 'heroCounter':
+        return {
+          ...cfg,
+          hero: {
+            ...cfg.hero,
+            counters: reinsertItemAt(cfg.hero?.counters, payload, item.originalIndex)
+          }
+        };
+      case 'section':
+        return {
+          ...cfg,
+          homeSectionVisibility: {
+            ...(cfg.homeSectionVisibility || {}),
+            [String(payload.sectionId)]: true
+          }
+        };
+      default:
+        return cfg;
+    }
+  };
+
+  const restoreTrashItem = (trashId: string) => {
+    const target = trashBin.find((t) => t.trashId === trashId);
+    if (!target) return;
+
+    draftUndoStackRef.current.push(JSON.parse(JSON.stringify(draftPortfolio)));
+    if (draftUndoStackRef.current.length > 30) draftUndoStackRef.current.shift();
+    draftRedoStackRef.current = [];
+    syncDraftHistoryFlags();
+
+    const restoredDraft = applyRestoreItemToDraft(draftPortfolio, target);
+    applyDraftWithoutAutoTrash(restoredDraft, true);
+    persistTrashBin(trashBin.filter((t) => t.trashId !== trashId));
+    if (lastTrashToast?.trashId === trashId) {
+      setLastTrashToast(null);
+    }
+  };
+
+  const restoreAllTrash = () => {
+    if (trashBin.length === 0) return;
+    draftUndoStackRef.current.push(JSON.parse(JSON.stringify(draftPortfolio)));
+    if (draftUndoStackRef.current.length > 30) draftUndoStackRef.current.shift();
+    draftRedoStackRef.current = [];
+    syncDraftHistoryFlags();
+
+    let nextDraft = draftPortfolio;
+    // Restore oldest-first so indices align cleanly
+    [...trashBin].reverse().forEach((item) => {
+      nextDraft = applyRestoreItemToDraft(nextDraft, item);
+    });
+    applyDraftWithoutAutoTrash(nextDraft, true);
+    persistTrashBin([]);
+    setLastTrashToast(null);
+  };
+
+  const permanentlyDeleteTrashItem = (trashId: string) => {
+    persistTrashBin(trashBin.filter((t) => t.trashId !== trashId));
+    if (lastTrashToast?.trashId === trashId) {
+      setLastTrashToast(null);
+    }
+  };
+
+  const emptyTrash = () => {
+    persistTrashBin([]);
+    setLastTrashToast(null);
+  };
+
   const resolveDraftConflict = (choice: 'load' | 'keep') => {
     if (!remoteDraftConflict) return;
     if (choice === 'load') {
@@ -520,16 +839,39 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
   const updateDraft = (updater: (prev: PortfolioConfig) => PortfolioConfig) => {
     hasUnsavedEditsRef.current = true;
     setCloudSyncStatus('NOT saved to cloud');
-    setDraftPortfolio(prev => {
-      const next = updater(prev);
-      try {
-        localStorage.setItem('jabir_draft_local_backup', JSON.stringify({
-          ...next,
-          updatedAt: new Date().toISOString()
-        }));
-      } catch {}
-      return next;
-    });
+
+    const prev = draftPortfolioRef.current;
+    const next = updater(prev);
+    if (next === prev) return;
+
+    draftPortfolioRef.current = next;
+    draftUndoStackRef.current.push(JSON.parse(JSON.stringify(prev)));
+    if (draftUndoStackRef.current.length > 30) {
+      draftUndoStackRef.current.shift();
+    }
+    draftRedoStackRef.current = [];
+    syncDraftHistoryFlags();
+
+    const newlyDeleted = detectDeletedItems(prev, next);
+
+    setDraftPortfolio(next);
+    try {
+      localStorage.setItem('jabir_draft_local_backup', JSON.stringify({
+        ...next,
+        updatedAt: new Date().toISOString()
+      }));
+    } catch {}
+
+    if (newlyDeleted.length > 0) {
+      const latest = newlyDeleted[0];
+      persistTrashBin([...newlyDeleted, ...trashBin]);
+      triggerTrashToast(
+        latest.trashId,
+        newlyDeleted.length > 1
+          ? `${latest.title} (+${newlyDeleted.length - 1} more)`
+          : latest.title
+      );
+    }
   };
 
   // Detect if any string anywhere in the payload starts with "data:"
@@ -978,6 +1320,17 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
         customAccentColor,
         setCustomAccentColor,
         updateDraft,
+        canUndoDraft,
+        canRedoDraft,
+        undoDraft,
+        redoDraft,
+        revertDraftToPublished,
+        trashBin,
+        moveToTrash,
+        restoreTrashItem,
+        restoreAllTrash,
+        permanentlyDeleteTrashItem,
+        emptyTrash,
         saveDraftToDatabase,
         publishToLive,
         submitContactLead,
@@ -1025,20 +1378,48 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
         </div>
       )}
 
-      {/* Condition 6: Clear cloud save status pill for admin */}
+      {/* Instant 1-Click Undo Toast whenever Admin deletes any item */}
+      {isAdmin && lastTrashToast && (
+        <div
+          role="status"
+          className="fixed bottom-16 left-4 z-[999998] bg-[#111318] border border-white/[0.14] text-[#F4F0E8] px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-md"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-white truncate">
+              Moved to Recycle Bin: &ldquo;{lastTrashToast.title}&rdquo;
+            </p>
+            <p className="text-[11px] text-[#A7A298]">
+              ডিলিট হয়েছে · ভুল হলে এখনই ফিরিয়ে আনতে পারবেন
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => restoreTrashItem(lastTrashToast.trashId)}
+            className="px-3 py-1.5 rounded-lg bg-[#E4583B] hover:bg-[#D0492D] text-white text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          >
+            Undo / ফিরিয়ে আনুন
+          </button>
+          <button
+            type="button"
+            onClick={() => setLastTrashToast(null)}
+            className="text-xs text-[#8E8A82] hover:text-white px-1 cursor-pointer"
+            aria-label="Dismiss"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Condition 6: Clear cloud save status bar for admin */}
       {isAdmin && (
         <div 
-          className="fixed bottom-4 left-4 z-[99999] px-3 py-1.5 rounded-full text-xs font-medium backdrop-blur-md border shadow-lg flex items-center space-x-2 rtl:space-x-reverse pointer-events-none select-none transition-all"
+          className="fixed bottom-4 left-4 z-[99999] px-3 py-1.5 rounded-lg text-xs font-medium backdrop-blur-md border shadow-lg flex items-center space-x-2 rtl:space-x-reverse pointer-events-none select-none transition-all"
           style={{
             backgroundColor: cloudSyncStatus.startsWith('Saved') ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.16)',
             borderColor: cloudSyncStatus.startsWith('Saved') ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.4)',
             color: cloudSyncStatus.startsWith('Saved') ? '#34D399' : '#FBBF24'
           }}
         >
-          <span 
-            className="w-2 h-2 rounded-full shrink-0" 
-            style={{ backgroundColor: cloudSyncStatus.startsWith('Saved') ? '#10B981' : '#F59E0B' }} 
-          />
           <span>{cloudSyncStatus}</span>
         </div>
       )}

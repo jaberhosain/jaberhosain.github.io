@@ -90,17 +90,29 @@ const SECTION_ORDER_LABELS: Record<string, string> = {
   overviewDirectory: 'Explore Portfolio Directory'
 };
 
-type InspectorTab = 'element' | 'scene' | 'canvas' | 'sections';
+type InspectorTab = 'element' | 'scene' | 'canvas' | 'sections' | 'trash';
 
 export const LiveEditSidePanel: React.FC = () => {
-  const { language } = usePortfolio();
+  const {
+    language,
+    draftPortfolio,
+    updateDraft,
+    trashBin,
+    restoreTrashItem,
+    restoreAllTrash
+  } = usePortfolio();
   const {
     activeElementId,
     activeElementLabel,
     selectElement,
+    activeDomKey,
+    activeDomMeta,
+    selectDomNode,
     activeLayerId,
     selectLayer,
     overrides,
+    domOverrides,
+    deletedLayers,
     studio3D,
     sectionBackgrounds,
     customLayers,
@@ -111,14 +123,21 @@ export const LiveEditSidePanel: React.FC = () => {
     resetElementOverride,
     hideElement,
     restoreElement,
+    updateDomOverride,
+    resetDomOverride,
+    hideDomNode,
+    restoreDomNode,
     updateStudio3D,
     updateSectionBackground,
     resetSectionBackground,
     addCustomLayer,
     updateCustomLayer,
     removeCustomLayer,
+    restoreDeletedLayer,
+    permanentlyDeleteLayer,
     duplicateCustomLayer,
-    setSectionOrder
+    setSectionOrder,
+    restoreAllHiddenDesignItems
   } = useDesignOverrides();
 
   const [tab, setTab] = useState<InspectorTab>('element');
@@ -129,10 +148,10 @@ export const LiveEditSidePanel: React.FC = () => {
   useEffect(() => {
     if (activeLayerId) {
       setTab('canvas');
-    } else if (activeElementId) {
+    } else if (activeElementId || activeDomKey) {
       setTab('element');
     }
-  }, [activeElementId, activeLayerId]);
+  }, [activeElementId, activeDomKey, activeLayerId]);
 
   const handleAssetUpload = async (
     file: File,
@@ -212,19 +231,27 @@ export const LiveEditSidePanel: React.FC = () => {
   };
 
   const currentEl = activeElementId ? overrides[activeElementId] || {} : {};
+  const currentDom = activeDomKey ? domOverrides[activeDomKey] : undefined;
   const currentLayer = customLayers.find((l) => l.id === activeLayerId) || null;
   const hiddenElements = Object.entries(overrides).filter(([, v]) => Boolean(v.hidden));
+  const hiddenDomItems = Object.values(domOverrides).filter((v) => Boolean(v.hidden));
+  const totalTrashCount =
+    hiddenElements.length + hiddenDomItems.length + deletedLayers.length + trashBin.length;
   const currentSecBg = sectionBackgrounds[selectedBgSection] || {};
 
   return (
-    <div className="w-80 sm:w-[400px] bg-[#121419] border-l border-white/[0.08] flex flex-col h-full text-[#EAE5DC] shadow-2xl z-40 font-sans">
-      {/* Top 4-Tab Pro Studio Switcher */}
-      <div className="p-2 border-b border-white/[0.08] bg-[#0B0C0F]/80 grid grid-cols-4 gap-1 shrink-0">
+    <div
+      data-live-chrome="true"
+      className="w-80 sm:w-[400px] bg-[#121419] border-l border-white/[0.08] flex flex-col h-full text-[#EAE5DC] shadow-2xl z-40 font-sans"
+    >
+      {/* Top 5-Tab Pro Studio Switcher */}
+      <div className="p-2 border-b border-white/[0.08] bg-[#0B0C0F]/80 grid grid-cols-5 gap-1 shrink-0">
         {[
           { id: 'element' as const, label: 'Element', icon: MousePointerClick },
           { id: 'scene' as const, label: '3D & Bg', icon: Box },
           { id: 'canvas' as const, label: 'Canvas', icon: Layers },
-          { id: 'sections' as const, label: 'Sections', icon: Wand2 }
+          { id: 'sections' as const, label: 'Sections', icon: Wand2 },
+          { id: 'trash' as const, label: totalTrashCount > 0 ? `Trash (${totalTrashCount})` : 'Trash', icon: Trash2 }
         ].map((item) => {
           const Icon = item.icon;
           const isActive = tab === item.id;
@@ -233,14 +260,16 @@ export const LiveEditSidePanel: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+              className={`py-2 px-1 rounded-lg text-[10px] font-semibold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                 isActive
                   ? 'bg-[#E4583B] text-white shadow'
+                  : item.id === 'trash' && totalTrashCount > 0
+                  ? 'bg-rose-500/10 text-rose-300 hover:text-white border border-rose-500/30'
                   : 'bg-[#171A21] text-[#A7A298] hover:text-white border border-white/[0.06]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
-              <span>{item.label}</span>
+              <span className="truncate max-w-full">{item.label}</span>
             </button>
           );
         })}
@@ -258,28 +287,388 @@ export const LiveEditSidePanel: React.FC = () => {
       {/* Workspace Body */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5 custom-scrollbar">
         {/* ============================================================
-            TAB 1: ELEMENT INSPECTOR
+            TAB 1: ELEMENT INSPECTOR (Supports BOTH EditableElement AND Universal DOM Elements)
            ============================================================ */}
         {tab === 'element' && (
           <>
-            {!activeElementId ? (
-              <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
+            {!activeElementId && !activeDomKey ? (
+              <div className="py-10 flex flex-col items-center justify-center text-center space-y-3">
                 <div className="w-12 h-12 rounded-2xl bg-[#171A21] border border-white/[0.09] flex items-center justify-center text-[#E4583B]">
                   <MousePointerClick className="w-6 h-6" strokeWidth={1.5} />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <h3 className="text-sm font-semibold text-[#F4F0E8]">
-                    Select Any Element
+                    Click Any Word, Column or Section
                   </h3>
                   <p className="text-xs text-[#A7A298] leading-relaxed max-w-xs">
-                    Click any dashed element on the website to edit its text live, drag to move/resize, change font/color, apply glassmorphism &amp; blur, or toggle motion.
+                    ওয়েবসাইটের যেকোনো লেখা, অক্ষর, বাটন, কলাম বা সেকশনে ক্লিক করে সরাসরি এডিট বা ডিলিট করুন।
                   </p>
                 </div>
-                <p className="text-[11px] text-[#6F6B64]">
-                  Double-click any text element directly on canvas for fast inline typing.
-                </p>
+                <div className="w-full p-3 rounded-xl bg-[#0B0C0F] border border-white/[0.08] text-left space-y-1.5 text-[11px] text-[#A7A298]">
+                  <p><strong className="text-[#F4F0E8]">1 Click:</strong> Select element, style, resize, or delete</p>
+                  <p><strong className="text-[#F4F0E8]">Double Click:</strong> Type &amp; edit every letter live</p>
+                  <p><strong className="text-[#F4F0E8]">Trash Tab:</strong> Restore any deleted item anytime</p>
+                </div>
               </div>
-            ) : (
+            ) : activeDomKey ? (
+              <div className="space-y-5">
+                {/* Universal DOM Element Header */}
+                <div className="p-3 rounded-xl bg-[#0B0C0F] border border-white/[0.08] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#E4583B]">
+                      {currentDom?.tagName || activeDomMeta?.tagName || 'ELEMENT'} &middot; Live Selected
+                    </div>
+                    <h3 className="text-xs font-semibold text-[#F4F0E8] truncate mt-0.5">
+                      {currentDom?.label || activeDomMeta?.label || 'Page Element'}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        currentDom?.hidden
+                          ? restoreDomNode(activeDomKey)
+                          : hideDomNode(activeDomKey, activeDomMeta || undefined)
+                      }
+                      className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
+                        currentDom?.hidden
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                          : 'bg-rose-500/10 border-rose-500/25 text-rose-300 hover:bg-rose-500/20'
+                      }`}
+                      title={currentDom?.hidden ? 'Restore element' : 'Delete / Move to Trash'}
+                    >
+                      {currentDom?.hidden ? <Eye className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectDomNode(null)}
+                      className="p-1.5 rounded-lg text-[#A7A298] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                      title="Deselect"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Live Character & Word Text Editor */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[#F4F0E8]">
+                      Edit Text / Words ({language.toUpperCase()})
+                    </span>
+                    {currentDom?.textOverride && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateDomOverride(activeDomKey, { textOverride: undefined }, activeDomMeta || undefined)
+                        }
+                        className="text-[11px] text-[#E4583B] hover:underline cursor-pointer"
+                      >
+                        Restore Original Text
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={
+                      currentDom?.textOverride?.[language] ??
+                      currentDom?.textOverride?.default ??
+                      activeDomMeta?.originalText ??
+                      ''
+                    }
+                    onChange={(e) =>
+                      updateDomOverride(
+                        activeDomKey,
+                        {
+                          textOverride: {
+                            ...(currentDom?.textOverride || {}),
+                            [language]: e.target.value,
+                            default: e.target.value
+                          }
+                        },
+                        activeDomMeta || undefined
+                      )
+                    }
+                    placeholder="Type any letter, word, or sentence..."
+                    className="w-full px-3 py-2 rounded-xl bg-[#0B0C0F] border border-white/[0.08] text-xs text-[#F4F0E8] placeholder-[#6F6B64] focus:border-[#E4583B] focus:outline-none"
+                  />
+                </div>
+
+                {/* Color & Typography */}
+                <div className="space-y-3 pt-4 border-t border-white/[0.08]">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1.5 font-medium text-[#F4F0E8]">
+                      <Palette className="w-3.5 h-3.5 text-[#E4583B]" />
+                      <span>Color &amp; Typography</span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {(['left', 'center', 'right'] as const).map((align) => (
+                        <button
+                          key={align}
+                          type="button"
+                          onClick={() =>
+                            updateDomOverride(activeDomKey, { textAlign: align }, activeDomMeta || undefined)
+                          }
+                          className={`p-1 rounded cursor-pointer ${
+                            currentDom?.textAlign === align
+                              ? 'bg-[#E4583B] text-white'
+                              : 'bg-[#171A21] text-[#A7A298] hover:text-white'
+                          }`}
+                        >
+                          {align === 'left' ? (
+                            <AlignLeft className="w-3 h-3" />
+                          ) : align === 'center' ? (
+                            <AlignCenter className="w-3 h-3" />
+                          ) : (
+                            <AlignRight className="w-3 h-3" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="relative w-9 h-9 rounded-lg overflow-hidden border border-white/[0.1] shrink-0">
+                      <input
+                        type="color"
+                        value={
+                          currentDom?.color?.startsWith('#') && currentDom.color.length === 7
+                            ? currentDom.color
+                            : '#FFFFFF'
+                        }
+                        onChange={(e) =>
+                          updateDomOverride(activeDomKey, { color: e.target.value }, activeDomMeta || undefined)
+                        }
+                        className="absolute -inset-2 w-14 h-14 cursor-pointer bg-transparent border-0"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={currentDom?.color || ''}
+                      placeholder="#FFFFFF"
+                      onChange={(e) =>
+                        updateDomOverride(activeDomKey, { color: e.target.value }, activeDomMeta || undefined)
+                      }
+                      className="flex-1 px-2.5 py-2 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-xs font-mono text-[#F4F0E8]"
+                    />
+                    <input
+                      type="number"
+                      min={10}
+                      max={120}
+                      value={currentDom?.fontSize ?? ''}
+                      placeholder="px"
+                      onChange={(e) =>
+                        updateDomOverride(
+                          activeDomKey,
+                          { fontSize: e.target.value ? Number(e.target.value) : undefined },
+                          activeDomMeta || undefined
+                        )
+                      }
+                      className="w-16 px-2 py-2 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-xs text-right text-[#F4F0E8]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {COLOR_PRESETS.map((p) => {
+                      const isSel = currentDom?.color?.toLowerCase() === p.hex.toLowerCase();
+                      return (
+                        <button
+                          key={p.hex}
+                          type="button"
+                          onClick={() =>
+                            updateDomOverride(activeDomKey, { color: p.hex }, activeDomMeta || undefined)
+                          }
+                          className={`p-1.5 rounded-lg border flex items-center justify-center gap-1 text-[10px] cursor-pointer ${
+                            isSel
+                              ? 'border-[#E4583B] bg-[#E4583B]/15 text-white'
+                              : 'border-white/[0.08] bg-[#171A21] text-[#A7A298]'
+                          }`}
+                          title={p.name}
+                        >
+                          <span className="w-3.5 h-3.5 rounded-full border border-black/30" style={{ backgroundColor: p.hex }} />
+                          {isSel && <Check className="w-3 h-3 text-[#E4583B]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={currentDom?.fontFamily || ''}
+                      onChange={(e) =>
+                        updateDomOverride(activeDomKey, { fontFamily: e.target.value }, activeDomMeta || undefined)
+                      }
+                      className="w-full px-2.5 py-2 rounded-xl bg-[#0B0C0F] border border-white/[0.08] text-xs text-[#F4F0E8]"
+                    >
+                      <option value="">Default Font</option>
+                      {LIVE_EDIT_FONT_OPTIONS.map((f) => (
+                        <option key={f.id} value={f.fontFamily}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={currentDom?.fontWeight || ''}
+                      onChange={(e) =>
+                        updateDomOverride(activeDomKey, { fontWeight: e.target.value }, activeDomMeta || undefined)
+                      }
+                      className="w-full px-2.5 py-2 rounded-xl bg-[#0B0C0F] border border-white/[0.08] text-xs text-[#F4F0E8]"
+                    >
+                      <option value="">Default Weight</option>
+                      <option value="400">Regular (400)</option>
+                      <option value="500">Medium (500)</option>
+                      <option value="600">SemiBold (600)</option>
+                      <option value="700">Bold (700)</option>
+                      <option value="800">ExtraBold (800)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Column / Box Layout & Surface */}
+                <div className="space-y-3 pt-4 border-t border-white/[0.08] text-xs">
+                  <span className="font-medium text-[#F4F0E8] block">
+                    Column Size, Spacing &amp; Surface
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] text-[#8E8A82] mb-1">Width (px)</label>
+                      <input
+                        type="number"
+                        placeholder="Auto"
+                        value={typeof currentDom?.width === 'number' ? currentDom.width : ''}
+                        onChange={(e) =>
+                          updateDomOverride(
+                            activeDomKey,
+                            { width: e.target.value ? Number(e.target.value) : undefined },
+                            activeDomMeta || undefined
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#8E8A82] mb-1">Min Height (px)</label>
+                      <input
+                        type="number"
+                        placeholder="Auto"
+                        value={typeof currentDom?.height === 'number' ? currentDom.height : ''}
+                        onChange={(e) =>
+                          updateDomOverride(
+                            activeDomKey,
+                            { height: e.target.value ? Number(e.target.value) : undefined },
+                            activeDomMeta || undefined
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#8E8A82] mb-1">Padding (px)</label>
+                      <input
+                        type="number"
+                        placeholder="Auto"
+                        value={currentDom?.padding ?? ''}
+                        onChange={(e) =>
+                          updateDomOverride(
+                            activeDomKey,
+                            { padding: e.target.value ? Number(e.target.value) : undefined },
+                            activeDomMeta || undefined
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#8E8A82] mb-1">Corner Radius (px)</label>
+                      <input
+                        type="number"
+                        placeholder="Auto"
+                        value={currentDom?.borderRadius ?? ''}
+                        onChange={(e) =>
+                          updateDomOverride(
+                            activeDomKey,
+                            { borderRadius: e.target.value ? Number(e.target.value) : undefined },
+                            activeDomMeta || undefined
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#8E8A82] mb-1">Move X (px)</label>
+                      <input
+                        type="number"
+                        value={currentDom?.offsetX ?? 0}
+                        onChange={(e) =>
+                          updateDomOverride(
+                            activeDomKey,
+                            { offsetX: Number(e.target.value) || 0 },
+                            activeDomMeta || undefined
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#8E8A82] mb-1">Move Y (px)</label>
+                      <input
+                        type="number"
+                        value={currentDom?.offsetY ?? 0}
+                        onChange={(e) =>
+                          updateDomOverride(
+                            activeDomKey,
+                            { offsetY: Number(e.target.value) || 0 },
+                            activeDomMeta || undefined
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <label className="text-[10px] text-[#8E8A82] shrink-0">Background:</label>
+                    <input
+                      type="color"
+                      value={currentDom?.bgColor?.startsWith('#') ? currentDom.bgColor : '#181C24'}
+                      onChange={(e) =>
+                        updateDomOverride(activeDomKey, { bgColor: e.target.value }, activeDomMeta || undefined)
+                      }
+                      className="w-7 h-7 rounded border-0 bg-transparent cursor-pointer"
+                    />
+                    <input
+                      type="text"
+                      value={currentDom?.bgColor || ''}
+                      placeholder="Transparent"
+                      onChange={(e) =>
+                        updateDomOverride(activeDomKey, { bgColor: e.target.value }, activeDomMeta || undefined)
+                      }
+                      className="flex-1 px-2 py-1 rounded bg-[#0B0C0F] border border-white/[0.08] text-[11px] font-mono"
+                    />
+                  </div>
+                </div>
+
+                {/* Reset & Delete Actions */}
+                <div className="pt-3 border-t border-white/[0.08] grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => resetDomOverride(activeDomKey)}
+                    className="py-2 px-3 rounded-lg border border-white/[0.09] bg-[#171A21] hover:bg-[#1E222B] text-xs font-medium text-[#EAE5DC] flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#A7A298]" />
+                    <span>Reset</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => hideDomNode(activeDomKey, activeDomMeta || undefined)}
+                    className="py-2 px-3 rounded-lg border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-300 flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Move to Trash</span>
+                  </button>
+                </div>
+              </div>
+            ) : activeElementId ? (
               <div className="space-y-5">
                 {/* Element Header */}
                 <div className="p-3 rounded-xl bg-[#0B0C0F] border border-white/[0.08] flex items-center justify-between gap-2">
@@ -759,7 +1148,7 @@ export const LiveEditSidePanel: React.FC = () => {
                   </button>
                 </div>
               </div>
-            )}
+            ) : null}
           </>
         )}
 
@@ -1516,91 +1905,243 @@ export const LiveEditSidePanel: React.FC = () => {
         )}
 
         {/* ============================================================
-            TAB 4: HOME SECTION ORDER & HIDDEN RECOVERY
+            TAB 4: HOME SECTION ORDER & VISIBILITY
            ============================================================ */}
         {tab === 'sections' && (
           <div className="space-y-5">
             <div className="space-y-2.5">
               <span className="text-xs font-semibold text-[#F4F0E8] block">
-                Home Section Reorder (Live Visual Layout)
+                Home Section Reorder &amp; Show/Hide
               </span>
               <p className="text-[11px] text-[#8E8A82]">
-                Move sections up or down. Click Save Draft or Publish Design in top bar to apply.
+                Move sections up/down or hide/show any section cleanly. Click Publish Live to apply for visitors.
               </p>
 
               <div className="space-y-1.5">
-                {sectionOrder.map((secId, idx) => (
-                  <div
-                    key={secId}
-                    className="p-2.5 rounded-xl bg-[#171A21] border border-white/[0.08] flex items-center justify-between gap-2"
-                  >
-                    <span className="text-xs font-medium text-[#F4F0E8] truncate">
-                      {idx + 1}. {SECTION_ORDER_LABELS[secId] || secId}
-                    </span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => moveSectionOrder(idx, -1)}
-                        className="p-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-[#D7D2C8] disabled:opacity-30 cursor-pointer"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === sectionOrder.length - 1}
-                        onClick={() => moveSectionOrder(idx, 1)}
-                        className="p-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-[#D7D2C8] disabled:opacity-30 cursor-pointer"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
+                {sectionOrder.map((secId, idx) => {
+                  const isVisible =
+                    (draftPortfolio.homeSectionVisibility as Record<string, boolean> | undefined)?.[secId] !== false;
+                  return (
+                    <div
+                      key={secId}
+                      className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+                        isVisible
+                          ? 'bg-[#171A21] border-white/[0.08]'
+                          : 'bg-[#121419] border-rose-500/30 opacity-75'
+                      }`}
+                    >
+                      <span className="text-xs font-medium text-[#F4F0E8] truncate">
+                        {idx + 1}. {SECTION_ORDER_LABELS[secId] || secId}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateDraft((prev) => ({
+                              ...prev,
+                              homeSectionVisibility: {
+                                ...(prev.homeSectionVisibility || {}),
+                                [secId]: !isVisible
+                              }
+                            }));
+                          }}
+                          className={`p-1.5 rounded-lg border cursor-pointer ${
+                            isVisible
+                              ? 'bg-[#0B0C0F] border-white/[0.08] text-emerald-400 hover:text-rose-400'
+                              : 'bg-rose-500/15 border-rose-500/35 text-rose-300 hover:text-emerald-300'
+                          }`}
+                          title={isVisible ? 'Hide section' : 'Restore / Show section'}
+                        >
+                          {isVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveSectionOrder(idx, -1)}
+                          className="p-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-[#D7D2C8] disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === sectionOrder.length - 1}
+                          onClick={() => moveSectionOrder(idx, 1)}
+                          className="p-1.5 rounded-lg bg-[#0B0C0F] border border-white/[0.08] text-[#D7D2C8] disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Hidden Elements Recovery */}
-            <div className="space-y-2.5 pt-4 border-t border-white/[0.08]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#F4F0E8]">
-                  Deleted / Hidden Elements ({hiddenElements.length})
-                </span>
-                <label className="flex items-center gap-1.5 text-[11px] text-[#A7A298] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showHiddenInLiveEdit}
-                    onChange={(e) => setShowHiddenInLiveEdit(e.target.checked)}
-                    className="accent-[#E4583B]"
-                  />
-                  <span>Show placeholders</span>
-                </label>
+        {/* ============================================================
+            TAB 5: UNIFIED TRASH & RESTORE (রিসাইকেল বিন)
+           ============================================================ */}
+        {tab === 'trash' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-semibold text-[#F4F0E8]">
+                  Recycle Bin / রিসাইকেল বিন ({totalTrashCount})
+                </h3>
+                <p className="text-[11px] text-[#8E8A82]">
+                  ভুলে ডিলিট হওয়া যেকোনো জিনিস ১ ক্লিকে ফিরিয়ে আনুন
+                </p>
               </div>
-
-              {hiddenElements.length === 0 ? (
-                <div className="p-3.5 rounded-xl bg-[#0B0C0F] border border-white/[0.07] text-xs text-[#8E8A82]">
-                  No hidden elements. Select any element and press the Trash icon to hide it cleanly.
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {hiddenElements.map(([elId]) => (
-                    <div
-                      key={elId}
-                      className="px-3 py-2 rounded-xl bg-[#171A21] border border-rose-500/30 flex items-center justify-between gap-2"
-                    >
-                      <span className="text-xs font-mono text-[#D7D2C8] truncate">{elId}</span>
-                      <button
-                        type="button"
-                        onClick={() => restoreElement(elId)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold cursor-pointer shrink-0"
-                      >
-                        Restore
-                      </button>
-                    </div>
-                  ))}
-                </div>
+              {totalTrashCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    restoreAllHiddenDesignItems();
+                    restoreAllTrash();
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                >
+                  Restore All
+                </button>
               )}
             </div>
+
+            <label className="flex items-center justify-between p-2.5 rounded-xl bg-[#0B0C0F] border border-white/[0.08] text-[11px] text-[#D7D2C8] cursor-pointer">
+              <span>Show faded placeholders for hidden items</span>
+              <input
+                type="checkbox"
+                checked={showHiddenInLiveEdit}
+                onChange={(e) => setShowHiddenInLiveEdit(e.target.checked)}
+                className="accent-[#E4583B]"
+              />
+            </label>
+
+            {totalTrashCount === 0 ? (
+              <div className="p-5 rounded-xl bg-[#0B0C0F] border border-white/[0.07] text-center space-y-1.5">
+                <p className="text-xs font-medium text-[#D7D2C8]">Trash is empty</p>
+                <p className="text-[11px] text-[#8E8A82]">
+                  কোনো লেখা, কলাম, সেকশন বা প্রজেক্ট ডিলিট করলে তা এখানে নিরাপদে জমা থাকবে।
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* 1. Hidden Universal DOM Elements & Columns/Sections */}
+                {hiddenDomItems.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-medium text-[#A7A298] block">
+                      Deleted Page Elements ({hiddenDomItems.length})
+                    </span>
+                    {hiddenDomItems.map((item) => (
+                      <div
+                        key={item.key}
+                        className="px-3 py-2 rounded-xl bg-[#171A21] border border-rose-500/30 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-[#F4F0E8] truncate">{item.label}</div>
+                          <div className="text-[10px] text-[#8E8A82]">{item.tagName}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => restoreDomNode(item.key)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold cursor-pointer shrink-0"
+                        >
+                          Restore
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* 2. Hidden Native EditableElements */}
+                {hiddenElements.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-medium text-[#A7A298] block">
+                      Deleted Studio Blocks ({hiddenElements.length})
+                    </span>
+                    {hiddenElements.map(([elId]) => (
+                      <div
+                        key={elId}
+                        className="px-3 py-2 rounded-xl bg-[#171A21] border border-rose-500/30 flex items-center justify-between gap-2"
+                      >
+                        <span className="text-xs font-mono text-[#D7D2C8] truncate">{elId}</span>
+                        <button
+                          type="button"
+                          onClick={() => restoreElement(elId)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold cursor-pointer shrink-0"
+                        >
+                          Restore
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* 3. Deleted Custom Canvas Layers */}
+                {deletedLayers.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-medium text-[#A7A298] block">
+                      Deleted Canvas Layers ({deletedLayers.length})
+                    </span>
+                    {deletedLayers.map((d) => (
+                      <div
+                        key={d.layer.id}
+                        className="px-3 py-2 rounded-xl bg-[#171A21] border border-rose-500/30 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-[#F4F0E8] truncate">{d.layer.name}</div>
+                          <div className="text-[10px] text-[#8E8A82] uppercase">{d.layer.type}</div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => restoreDeletedLayer(d.layer.id)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold cursor-pointer"
+                          >
+                            Restore
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => permanentlyDeleteLayer(d.layer.id)}
+                            className="p-1 rounded-lg hover:bg-rose-500/20 text-rose-400 cursor-pointer"
+                            title="Remove permanently"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* 4. Deleted Portfolio Content Items */}
+                {trashBin.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-medium text-[#A7A298] block">
+                      Deleted Portfolio Items ({trashBin.length})
+                    </span>
+                    {trashBin.map((item) => (
+                      <div
+                        key={item.trashId}
+                        className="px-3 py-2 rounded-xl bg-[#171A21] border border-amber-500/30 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-[#F4F0E8] truncate">{item.title}</div>
+                          <div className="text-[10px] text-[#8E8A82]">{item.subtitle || item.kind}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => restoreTrashItem(item.trashId)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold cursor-pointer shrink-0"
+                        >
+                          Restore
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1608,9 +2149,9 @@ export const LiveEditSidePanel: React.FC = () => {
       {/* Footer Info */}
       <div className="px-4 py-2.5 border-t border-white/[0.08] bg-[#0B0C0F]/60 flex items-center justify-between text-[11px] text-[#8E8A82] shrink-0">
         <span className="font-mono truncate">
-          {activeLayerId || activeElementId || 'Studio Pro Mode'}
+          {activeLayerId || activeElementId || activeDomMeta?.tagName || 'Studio Live Mode'}
         </span>
-        <span className="text-[#E4583B] font-medium shrink-0">Instant Live Preview</span>
+        <span className="text-[#E4583B] font-medium shrink-0">Live Sync Ready</span>
       </div>
     </div>
   );

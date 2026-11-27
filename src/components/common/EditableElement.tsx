@@ -192,6 +192,7 @@ export const EditableElement: React.FC<EditableElementProps> = ({
     Component,
     {
       ref: elRef,
+      'data-editable-element': 'true',
       className: `relative transition-shadow duration-150 ${className} ${motionClass} ${
         isSelected
           ? 'outline-2 outline-[#E4583B] outline-solid ring-4 ring-[#E4583B]/20 rounded-md z-30'
@@ -275,10 +276,10 @@ export const EditableElement: React.FC<EditableElementProps> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                hideElement(id);
+                hideElement(id, label);
               }}
               className="p-1 rounded hover:bg-rose-500/20 text-rose-400 cursor-pointer"
-              title="Delete / Hide element"
+              title="Delete / Move to Trash"
             >
               <Trash2 className="w-3 h-3" />
             </button>

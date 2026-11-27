@@ -31,9 +31,13 @@ import {
   ChevronRight,
   ArrowUpRight,
   Wand2,
-  Loader2
+  Loader2,
+  Undo2,
+  Redo2,
+  Search
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
+import { useDesignOverrides } from '../../context/DesignOverridesContext';
 import {
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -82,12 +86,61 @@ import { BestWorkVideoEditor } from './BestWorkVideoEditor';
 import { CaseStudiesEditor } from './CaseStudiesEditor';
 import { StatsTestimonialsEditor } from './StatsTestimonialsEditor';
 import { ADMIN_GROUPS, AdminGroupId } from './adminNavigation';
-import { ThemeLiveEditView } from './liveEdit/ThemeLiveEditView';
+import { ThemeLiveEditView, LivePageView } from './liveEdit/ThemeLiveEditView';
 import { AdminEmberGate } from './AdminEmberGate';
+import { AdminOverviewPanel } from './AdminOverviewPanel';
+import { RecycleBinPanel } from './RecycleBinPanel';
+
+export type AdminTabId =
+  | 'overview'
+  | 'trash'
+  | 'theme'
+  | 'branding'
+  | 'hero'
+  | 'about'
+  | 'case-studies'
+  | 'stats-testimonials'
+  | 'services'
+  | 'skills'
+  | 'education'
+  | 'projects'
+  | 'graphic-best'
+  | 'videos'
+  | 'video-best'
+  | 'channels'
+  | 'contact'
+  | 'leads'
+  | 'sheets';
+
+const VALID_ADMIN_TABS: AdminTabId[] = [
+  'overview',
+  'trash',
+  'theme',
+  'branding',
+  'hero',
+  'about',
+  'case-studies',
+  'stats-testimonials',
+  'services',
+  'skills',
+  'education',
+  'projects',
+  'graphic-best',
+  'videos',
+  'video-best',
+  'channels',
+  'contact',
+  'leads',
+  'sheets'
+];
 
 // Helper to map activeTab to its parent AdminGroupId
 export const getGroupFromTab = (tab: string): AdminGroupId => {
   switch (tab) {
+    case 'overview':
+      return 'overview';
+    case 'trash':
+      return 'trash';
     case 'hero':
     case 'about':
       return 'profile';
@@ -115,15 +168,15 @@ export const getGroupFromTab = (tab: string): AdminGroupId => {
     case 'branding':
       return 'settings';
     default:
-      return 'theme';
+      return 'overview';
   }
 };
 
 // Helper to map sub-section ID to the corresponding existing activeTab
-export const getTabFromSubSection = (
-  subId: string
-): 'theme' | 'branding' | 'hero' | 'about' | 'case-studies' | 'stats-testimonials' | 'services' | 'skills' | 'education' | 'projects' | 'graphic-best' | 'videos' | 'video-best' | 'channels' | 'contact' | 'leads' | 'sheets' => {
+export const getTabFromSubSection = (subId: string): AdminTabId => {
   switch (subId) {
+    case 'overview-home': return 'overview';
+    case 'trash-bin': return 'trash';
     case 'hero': return 'hero';
     case 'about':
     case 'photo': return 'about';
@@ -148,15 +201,21 @@ export const getTabFromSubSection = (
     case 'general-branding':
     case 'footer-text':
     case 'controls-backup': return 'branding';
-    default: return 'theme';
+    default: return 'overview';
   }
 };
 
 interface AdminDashboardProps {
   onBackToSite: () => void;
+  initialTab?: string;
+  initialLiveEditPage?: LivePageView | null;
 }
 
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToSite }) => {
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({
+  onBackToSite,
+  initialTab,
+  initialLiveEditPage
+}) => {
   const { 
     draftPortfolio, 
     updateDraft, 
@@ -169,8 +228,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToSite }) 
     currentUser, 
     ui, 
     fetchLeads,
-    exportPortfolioBackup
+    exportPortfolioBackup,
+    trashBin,
+    canUndoDraft,
+    canRedoDraft,
+    undoDraft,
+    redoDraft
   } = usePortfolio();
+
+  const { overrides, domOverrides, deletedLayers } = useDesignOverrides();
+
+  const hiddenElementsCount = Object.values(overrides).filter((o) => o.hidden).length;
+  const hiddenDomCount = Object.values(domOverrides).filter((o) => o.hidden).length;
+  const hiddenSectionsCount = Object.values(draftPortfolio.homeSectionVisibility || {}).filter((v) => v === false).length;
+  const totalTrashCount =
+    trashBin.length + hiddenElementsCount + hiddenDomCount + deletedLayers.length + hiddenSectionsCount;
 
   // Login Form States (Username + Password with automatic internal mapping & brute force cooldown)
   const [usernameInput, setUsernameInput] = useState('jabirbd');
@@ -180,12 +252,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToSite }) 
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState<number>(0);
 
-  const [activeTab, setActiveTab] = useState<
-    'theme' | 'branding' | 'hero' | 'about' | 'case-studies' | 'stats-testimonials' | 'services' | 'skills' | 'education' | 'projects' | 'graphic-best' | 'videos' | 'video-best' | 'channels' | 'contact' | 'leads' | 'sheets'
-  >('theme');
+  const resolveInitialTab = (t?: string): AdminTabId =>
+    t && VALID_ADMIN_TABS.includes(t as AdminTabId) ? (t as AdminTabId) : 'overview';
+
+  const [activeTab, setActiveTab] = useState<AdminTabId>(() => resolveInitialTab(initialTab));
+  const [sidebarSearch, setSidebarSearch] = useState('');
 
   // Dedicated Theme Live Edit full-screen mode
-  const [isLiveEditOpen, setIsLiveEditOpen] = useState(false);
+  const [liveEditPage, setLiveEditPage] = useState<LivePageView>(initialLiveEditPage || 'home');
+  const [isLiveEditOpen, setIsLiveEditOpen] = useState<boolean>(Boolean(initialLiveEditPage));
+
+  const openLiveEdit = (page?: LivePageView) => {
+    setLiveEditPage(page || 'home');
+    setIsLiveEditOpen(true);
+  };
+
+  useEffect(() => {
+    if (initialTab && VALID_ADMIN_TABS.includes(initialTab as AdminTabId)) {
+      setActiveTab(initialTab as AdminTabId);
+    }
+  }, [initialTab]);
+
+  // Global Admin Undo/Redo keyboard shortcuts (Ctrl+Z / Ctrl+Y)
+  useEffect(() => {
+    if (!isAdmin || isLiveEditOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        if (canUndoDraft) {
+          e.preventDefault();
+          undoDraft();
+        }
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))
+      ) {
+        if (canRedoDraft) {
+          e.preventDefault();
+          redoDraft();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAdmin, isLiveEditOpen, canUndoDraft, canRedoDraft, undoDraft, redoDraft]);
 
   // Active expanded group in the grouped sidebar (keeps only active group expanded)
   const [expandedGroup, setExpandedGroup] = useState<AdminGroupId>(() => getGroupFromTab(activeTab));
@@ -775,7 +894,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToSite }) 
   };
 
   useEffect(() => {
-    if (activeTab === 'leads' && isAdmin) {
+    if ((activeTab === 'leads' || activeTab === 'overview') && isAdmin) {
       loadLeadsData();
     }
   }, [activeTab, isAdmin]);
@@ -855,19 +974,43 @@ function doPost(e) {
 
   // THEME LIVE EDIT FULLSCREEN MODE (renders public website with interactive element selector & side panel)
   if (isLiveEditOpen) {
-    return <ThemeLiveEditView onExit={() => setIsLiveEditOpen(false)} />;
+    return (
+      <ThemeLiveEditView
+        initialPage={liveEditPage}
+        onExit={() => setIsLiveEditOpen(false)}
+      />
+    );
   }
+
+  const normalizedSidebarQuery = sidebarSearch.trim().toLowerCase();
+  const visibleAdminGroups = normalizedSidebarQuery
+    ? ADMIN_GROUPS.filter(
+        (g) =>
+          g.label.toLowerCase().includes(normalizedSidebarQuery) ||
+          g.desc.toLowerCase().includes(normalizedSidebarQuery) ||
+          g.subSections.some(
+            (s) =>
+              s.label.toLowerCase().includes(normalizedSidebarQuery) ||
+              (s.desc || '').toLowerCase().includes(normalizedSidebarQuery)
+          )
+      )
+    : ADMIN_GROUPS;
 
   // AUTHENTICATED OWNER: FULL CONTROL CENTER (Minimalist Pitch-Black Obsidian & Pure White Pill Actions)
   return (
     <div className="min-h-screen bg-[#050507] text-[#F4F4F6] flex flex-col font-sans selection:bg-white selection:text-[#0A0A0C]">
 
       {/* Top Header Toolbar */}
-      <header className="sticky top-0 z-40 bg-[#08080B]/92 backdrop-blur-xl border-b border-white/[0.08] px-6 py-3.5 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 bg-[#08080B]/92 backdrop-blur-xl border-b border-white/[0.08] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center space-x-3 rtl:space-x-reverse min-w-0">
-          <div className="w-9 h-9 rounded-full bg-white text-[#0A0A0C] flex items-center justify-center font-bold text-xs tracking-tight shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            className="w-9 h-9 rounded-full bg-white text-[#0A0A0C] flex items-center justify-center font-bold text-xs tracking-tight shrink-0 cursor-pointer hover:bg-white/90 transition-colors"
+            title="Studio Overview"
+          >
             MJ
-          </div>
+          </button>
           <div className="min-w-0">
             <h1 className="text-sm sm:text-base font-semibold text-white tracking-tight truncate">
               {ui.admin.title}
@@ -878,16 +1021,49 @@ function doPost(e) {
           </div>
         </div>
 
-        {/* Actions: Backup, Save Draft, Preview, Publish Live, Back to site, Logout */}
-        <div className="flex items-center space-x-2 rtl:space-x-reverse shrink-0">
+        {/* Actions: Live Edit, Undo/Redo, Backup, Save Draft, Preview, Publish Live, Back to site, Logout */}
+        <div className="flex items-center space-x-1.5 sm:space-x-2 rtl:space-x-reverse shrink-0">
+          {/* Quick Live Edit Launch */}
+          <button
+            type="button"
+            onClick={() => openLiveEdit('home')}
+            className="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-full text-xs font-semibold text-white bg-[#E4583B] hover:bg-[#D0492D] transition-colors whitespace-nowrap cursor-pointer"
+            title="Open Universal Live Visual Editor (click & edit any text, column, or section)"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Live Edit</span>
+          </button>
+
+          {/* Draft Undo / Redo */}
+          <div className="hidden lg:inline-flex items-center rounded-full bg-white/[0.05] border border-white/[0.1] p-0.5">
+            <button
+              type="button"
+              onClick={undoDraft}
+              disabled={!canUndoDraft}
+              className="p-1.5 rounded-full text-white/75 hover:text-white hover:bg-white/[0.08] disabled:opacity-30 transition-colors cursor-pointer"
+              title="Undo Last Change (Ctrl+Z)"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={redoDraft}
+              disabled={!canRedoDraft}
+              className="p-1.5 rounded-full text-white/75 hover:text-white hover:bg-white/[0.08] disabled:opacity-30 transition-colors cursor-pointer"
+              title="Redo Change (Ctrl+Y)"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           {/* Backup & Export JSON */}
           <button
             onClick={exportPortfolioBackup}
-            className="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-full text-xs font-medium text-white/75 hover:text-white bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.1] transition-colors whitespace-nowrap cursor-pointer"
+            className="hidden xl:inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3 py-2 rounded-full text-xs font-medium text-white/75 hover:text-white bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.1] transition-colors whitespace-nowrap cursor-pointer"
             title="Download complete JSON backup of portfolio content"
           >
             <Download className="w-3.5 h-3.5 text-white/70" />
-            <span className="hidden md:inline">Backup JSON</span>
+            <span>Backup</span>
           </button>
 
           {/* Save Draft */}
@@ -903,14 +1079,14 @@ function doPost(e) {
           {/* Preview Toggle */}
           <button
             onClick={() => setIsPreviewDraft(!isPreviewDraft)}
-            className={`inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-full text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3 py-2 rounded-full text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer ${
               isPreviewDraft
                 ? 'bg-amber-500/15 text-amber-200 border-amber-400/45'
                 : 'bg-white/[0.06] text-white/75 border-white/[0.1] hover:text-white hover:bg-white/[0.11]'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">
+            <span className="hidden md:inline">
               {isPreviewDraft ? ui.admin.previewDraft : ui.admin.previewLive}
             </span>
           </button>
@@ -937,11 +1113,11 @@ function doPost(e) {
           {/* LOGOUT BUTTON */}
           <button
             onClick={handleSignOut}
-            className="inline-flex items-center space-x-1 px-3.5 py-2 rounded-full text-xs font-medium text-rose-300 hover:text-rose-200 bg-rose-500/10 border border-rose-500/25 hover:bg-rose-500/20 transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center space-x-1 px-3 py-2 rounded-full text-xs font-medium text-rose-300 hover:text-rose-200 bg-rose-500/10 border border-rose-500/25 hover:bg-rose-500/20 transition-colors whitespace-nowrap cursor-pointer"
             title="Logout"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Logout</span>
+            <span className="hidden xl:inline">Logout</span>
           </button>
         </div>
       </header>
@@ -1030,17 +1206,24 @@ function doPost(e) {
       <div className="flex-1 flex flex-col md:flex-row max-w-7xl w-full mx-auto p-4 sm:p-6 gap-6">
 
         {/* Grouped Navigation Sidebar */}
-        <aside className="w-full md:w-72 bg-[#0B0C10] border border-white/[0.08] rounded-2xl p-3 flex flex-col space-y-1 shrink-0 h-fit">
-          <div className="px-3 py-2 border-b border-white/[0.06] mb-1">
-            <span className="text-xs font-semibold text-white/45">
-              Content Sections
-            </span>
+        <aside className="w-full md:w-72 bg-[#0B0C10] border border-white/[0.08] rounded-2xl p-3 flex flex-col space-y-2 shrink-0 h-fit md:sticky md:top-20">
+          {/* Quick Section Search */}
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-white/35 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+              placeholder="Search sections..."
+              className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#121419] border border-white/[0.08] text-xs text-white placeholder:text-white/35 focus:border-[#E4583B] focus:outline-none"
+            />
           </div>
 
           <div className="space-y-1">
-            {ADMIN_GROUPS.map((group) => {
+            {visibleAdminGroups.map((group) => {
               const GroupIcon = group.icon;
-              const isExpanded = expandedGroup === group.id;
+              const isSingleDirect = group.subSections.length === 1;
+              const isExpanded = !isSingleDirect && (expandedGroup === group.id || Boolean(normalizedSidebarQuery));
               const isGroupActive = getGroupFromTab(activeTab) === group.id;
 
               return (
@@ -1049,33 +1232,54 @@ function doPost(e) {
                   <button
                     type="button"
                     onClick={() => {
-                      if (!isExpanded) {
+                      if (isSingleDirect) {
                         setExpandedGroup(group.id);
-                        setActiveTab(getTabFromSubSection(group.subSections[0].id) as any);
+                        setActiveTab(getTabFromSubSection(group.subSections[0].id));
+                      } else if (!isExpanded) {
+                        setExpandedGroup(group.id);
+                        setActiveTab(getTabFromSubSection(group.subSections[0].id));
                       } else {
                         setExpandedGroup(group.id);
                       }
                     }}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
                       isGroupActive
-                        ? 'bg-white/[0.08] text-white border border-white/[0.1]'
+                        ? 'bg-white/[0.09] text-white border border-white/[0.12]'
                         : 'text-white/60 hover:text-white hover:bg-white/[0.04]'
                     }`}
                   >
                     <div className="flex items-center space-x-2.5 rtl:space-x-reverse min-w-0">
-                      <GroupIcon className={`w-4 h-4 shrink-0 ${isGroupActive ? 'text-white' : 'text-white/40'}`} />
+                      <GroupIcon
+                        className={`w-4 h-4 shrink-0 ${
+                          group.id === 'trash' && totalTrashCount > 0
+                            ? 'text-rose-400'
+                            : isGroupActive
+                            ? 'text-[#E4583B]'
+                            : 'text-white/40'
+                        }`}
+                      />
                       <span className="truncate text-xs font-medium">{group.label}</span>
                     </div>
 
                     <div className="flex items-center space-x-1.5 rtl:space-x-reverse shrink-0">
-                      <span className="text-[11px] text-white/40 tabular-nums">
-                        {group.subSections.length}
-                      </span>
-                      {isExpanded ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-white/60" />
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-white/40" />
-                      )}
+                      {group.id === 'trash' ? (
+                        totalTrashCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[11px] font-semibold tabular-nums">
+                            {totalTrashCount}
+                          </span>
+                        )
+                      ) : !isSingleDirect ? (
+                        <>
+                          <span className="text-[11px] text-white/40 tabular-nums">
+                            {group.subSections.length}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronDown className="w-3.5 h-3.5 text-white/60" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5 text-white/40" />
+                          )}
+                        </>
+                      ) : null}
                     </div>
                   </button>
 
@@ -1090,8 +1294,8 @@ function doPost(e) {
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={() => setActiveTab(targetTab as any)}
-                            className={`w-full text-left px-3 py-1.5 rounded-full text-xs transition-colors flex items-center justify-between cursor-pointer ${
+                            onClick={() => setActiveTab(targetTab)}
+                            className={`w-full text-left px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center justify-between cursor-pointer ${
                               isSubActive
                                 ? 'bg-white text-[#0A0A0C] font-semibold'
                                 : 'text-white/60 hover:text-white hover:bg-white/[0.05]'
@@ -1108,22 +1312,24 @@ function doPost(e) {
             })}
           </div>
 
-          {/* Dedicated Option: Theme Live Edit */}
-          <div className="pt-3 mt-2 border-t border-white/[0.06]">
+          {/* Dedicated Option: Universal Live Visual Editor */}
+          <div className="pt-3 mt-1 border-t border-white/[0.06]">
             <button
               type="button"
-              onClick={() => setIsLiveEditOpen(true)}
+              onClick={() => openLiveEdit('home')}
               className="w-full flex items-center justify-between p-3 rounded-xl bg-[#171A21] hover:bg-[#1E222B] border border-white/[0.08] hover:border-[#E4583B]/50 text-[#F4F0E8] text-xs font-medium transition-colors group cursor-pointer"
             >
               <div className="flex items-center space-x-2.5 rtl:space-x-reverse min-w-0">
                 <div className="p-1.5 rounded-lg bg-[#E4583B] text-white shrink-0">
                   <Sparkles className="w-3.5 h-3.5" />
                 </div>
-                <div className="text-left rtl:text-right">
-                  <div className="text-xs font-semibold text-[#F4F0E8]">
-                    Theme Live Edit
+                <div className="text-left rtl:text-right min-w-0">
+                  <div className="text-xs font-semibold text-[#F4F0E8] truncate">
+                    Live Visual Editor
                   </div>
-                  <div className="text-[11px] text-[#8E8A82]">Click &amp; edit public site</div>
+                  <div className="text-[11px] text-[#8E8A82] truncate">
+                    Edit any text, column or section
+                  </div>
                 </div>
               </div>
               <ArrowUpRight className="w-4 h-4 text-[#E4583B] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
@@ -1132,7 +1338,7 @@ function doPost(e) {
         </aside>
 
         {/* Content Workspace */}
-        <div className="flex-1 bg-[#121419] border border-white/[0.08] rounded-2xl p-6 sm:p-8 overflow-y-auto">
+        <div className="flex-1 bg-[#121419] border border-white/[0.08] rounded-2xl p-6 sm:p-8 overflow-y-auto min-w-0">
 
           {/* Media Group Sub-tabs */}
           {['projects', 'graphic-best', 'videos', 'video-best'].includes(activeTab) && (
@@ -1185,7 +1391,19 @@ function doPost(e) {
               </div>
             </div>
           )}
-          
+
+          {/* TAB: STUDIO OVERVIEW */}
+          {activeTab === 'overview' && (
+            <AdminOverviewPanel
+              onNavigateTab={(tab) => setActiveTab(resolveInitialTab(tab))}
+              onOpenLiveEdit={openLiveEdit}
+              leadsCount={leads.length}
+            />
+          )}
+
+          {/* TAB: RECYCLE BIN & RESTORE */}
+          {activeTab === 'trash' && <RecycleBinPanel />}
+
           {/* TAB 0: THEME (Colors & Fonts) */}
           {activeTab === 'theme' && <ThemeEditor />}
 

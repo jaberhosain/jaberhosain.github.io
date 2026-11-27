@@ -130,9 +130,46 @@ export interface CustomCanvasLayer {
   visible?: boolean;
 }
 
+export interface DomNodeOverride {
+  key: string;
+  selector: string;
+  label: string;
+  tagName: string;
+  page?: string;
+  originalText?: string;
+  textOverride?: Record<string, string>;
+  hidden?: boolean;
+  deletedAt?: string;
+  color?: string;
+  fontSize?: number;
+  fontFamily?: string;
+  fontWeight?: string;
+  letterSpacing?: number;
+  lineHeight?: number;
+  textAlign?: 'left' | 'center' | 'right';
+  bgColor?: string;
+  padding?: number;
+  borderRadius?: number;
+  opacity?: number;
+  offsetX?: number;
+  offsetY?: number;
+  scale?: number;
+  rotate?: number;
+  width?: number | string;
+  height?: number | string;
+  shadowIntensity?: number;
+}
+
+export interface DeletedCanvasLayerItem {
+  deletedAt: string;
+  layer: CustomCanvasLayer;
+}
+
 export interface DesignOverridesDoc {
   updatedAt?: string;
   elements: Record<string, ElementStyleOverride>;
+  domOverrides?: Record<string, DomNodeOverride>;
+  deletedLayers?: DeletedCanvasLayerItem[];
   studio3D?: Studio3DBackgroundConfig;
   sectionBackgrounds?: Record<string, SectionBackgroundConfig>;
   customLayers?: CustomCanvasLayer[];

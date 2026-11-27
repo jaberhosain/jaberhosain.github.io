@@ -378,3 +378,31 @@ export interface Lead {
   createdAt: string;
   syncedToSheet?: boolean;
 }
+
+export type TrashItemKind =
+  | 'project'
+  | 'video'
+  | 'bestGraphic'
+  | 'bestVideo'
+  | 'caseStudy'
+  | 'service'
+  | 'skill'
+  | 'testimonial'
+  | 'workflow'
+  | 'academic'
+  | 'institute'
+  | 'social'
+  | 'homeStat'
+  | 'heroCounter'
+  | 'section';
+
+export interface TrashItem {
+  trashId: string;
+  kind: TrashItemKind;
+  title: string;
+  subtitle?: string;
+  deletedAt: string;
+  originalIndex?: number;
+  payload: any;
+}
+

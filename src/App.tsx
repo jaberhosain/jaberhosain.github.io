@@ -14,7 +14,9 @@ import { WelcomeSalamToast } from './components/WelcomeSalamToast';
 import { StudioCursor } from './components/common/StudioCursor';
 import { SmoothScrollEngine } from './components/common/SmoothScrollEngine';
 import { CustomLayersRenderer } from './components/common/CustomLayersRenderer';
+import { AdminQuickBar } from './components/common/AdminQuickBar';
 import { VideoShowcaseItem, ProjectItem } from './types/portfolio';
+import type { LivePageView } from './components/admin/liveEdit/ThemeLiveEditView';
 
 // Code-split heavy Admin consoles, secondary pages, modals, AI widget, and 3D WebGL backdrop
 // so the public homepage opens instantaneously without parsing 300KB+ of unused code.
@@ -24,6 +26,11 @@ const AdminDashboard = lazy(() =>
 const MobileAdminDashboard = lazy(() =>
   import('./components/admin/mobile/MobileAdminDashboard').then((m) => ({
     default: m.MobileAdminDashboard
+  }))
+);
+const ThemeLiveEditView = lazy(() =>
+  import('./components/admin/liveEdit/ThemeLiveEditView').then((m) => ({
+    default: m.ThemeLiveEditView
   }))
 );
 const AboutPage = lazy(() =>
@@ -85,7 +92,7 @@ function NavigationWithFocusSync({ children }: { children: React.ReactNode }) {
 
 function MainApp() {
   const { currentPage, navigateTo } = useNavigation();
-  const { activeThemeId } = usePortfolio();
+  const { activeThemeId, isAdmin } = usePortfolio();
 
   const checkIsAdmin = (): boolean => {
     if (typeof window === 'undefined') return false;
@@ -104,6 +111,8 @@ function MainApp() {
   };
 
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(checkIsAdmin);
+  const [adminInitialTab, setAdminInitialTab] = useState<string>('overview');
+  const [quickLiveEditOpen, setQuickLiveEditOpen] = useState<boolean>(false);
 
   const [isMobile, setIsMobile] = useState<boolean>(() => {
     return typeof window !== 'undefined' ? window.innerWidth <= 768 : false;
@@ -170,6 +179,27 @@ function MainApp() {
     navigateTo('home');
   };
 
+  const mappedLivePage: LivePageView =
+    currentPage === 'about' ||
+    currentPage === 'videos' ||
+    currentPage === 'design' ||
+    currentPage === 'skills' ||
+    currentPage === 'contact'
+      ? currentPage
+      : 'home';
+
+  // Direct Live Visual Editor launched from the Public Website Owner Quick Bar
+  if (quickLiveEditOpen && isAdmin) {
+    return (
+      <Suspense fallback={<AdminLoadingFallback />}>
+        <ThemeLiveEditView
+          initialPage={mappedLivePage}
+          onExit={() => setQuickLiveEditOpen(false)}
+        />
+      </Suspense>
+    );
+  }
+
   // If visitor opens /admin:
   // On mobile screens (<= 768px), render dedicated MobileAdminDashboard
   // On desktop / tablet-landscape, render AdminDashboard
@@ -177,9 +207,15 @@ function MainApp() {
     return (
       <Suspense fallback={<AdminLoadingFallback />}>
         {isMobile ? (
-          <MobileAdminDashboard onBackToSite={navigateToHome} />
+          <MobileAdminDashboard
+            initialTab={adminInitialTab}
+            onBackToSite={navigateToHome}
+          />
         ) : (
-          <AdminDashboard onBackToSite={navigateToHome} />
+          <AdminDashboard
+            initialTab={adminInitialTab}
+            onBackToSite={navigateToHome}
+          />
         )}
       </Suspense>
     );
@@ -306,6 +342,15 @@ function MainApp() {
           />
         </Suspense>
       )}
+
+      {/* Owner-Only Quick Live Edit & Recycle Bin Dock (invisible to public visitors) */}
+      <AdminQuickBar
+        onOpenAdmin={(tab) => {
+          setAdminInitialTab(tab || 'overview');
+          setIsAdminRoute(true);
+        }}
+        onOpenLiveEdit={() => setQuickLiveEditOpen(true)}
+      />
 
       {/* Floating Portfolio AI Agent (Deferred after first paint) */}
       {deferredReady && (
