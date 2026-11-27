@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
 import {
   ArrowDown,
   ArrowUpRight,
@@ -18,9 +18,12 @@ import { resolveAssetUrl } from '../utils/assetUrl';
 import { normalizeDirectImageUrl } from '../lib/imageUrlResolver';
 import { EditableElement } from './common/EditableElement';
 import { StudioSectionShell } from './common/StudioSectionShell';
-import { HeroSpatialSculpture } from './three/HeroSpatialSculpture';
 import { HeroBackdropName } from './common/HeroBackdropName';
 import { StudioSkillMarquee3D } from './common/StudioSkillMarquee3D';
+
+const HeroSpatialSculpture = lazy(() =>
+  import('./three/HeroSpatialSculpture').then((m) => ({ default: m.HeroSpatialSculpture }))
+);
 
 interface HeroProps {
   onOpenLightbox?: (project: ProjectItem, initialIndex?: number) => void;
@@ -34,8 +37,10 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
 
   const [stageMode, setStageMode] = useState<'deck' | 'portrait' | 'sculpture'>('deck');
 
-  // 3D Interactive Stage Tilt & Specular Light State
+  // 3D Interactive Stage Tilt & Specular Light State (rAF-throttled to avoid per-pixel re-renders)
   const stageRef = useRef<HTMLDivElement>(null);
+  const moveRafRef = useRef<number>(0);
+  const pendingCoordsRef = useRef<{ clientX: number; clientY: number } | null>(null);
   const [cardTransform, setCardTransform] = useState({
     rotX: 0,
     rotY: 0,
@@ -44,28 +49,48 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
     isHovered: false
   });
 
+  useEffect(() => {
+    return () => {
+      if (moveRafRef.current) cancelAnimationFrame(moveRafRef.current);
+    };
+  }, []);
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    if (stageMode === 'sculpture' || !stageRef.current) return;
+    pendingCoordsRef.current = { clientX: e.clientX, clientY: e.clientY };
+    if (moveRafRef.current) return;
 
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    moveRafRef.current = requestAnimationFrame(() => {
+      moveRafRef.current = 0;
+      const coords = pendingCoordsRef.current;
+      const el = stageRef.current;
+      if (!coords || !el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
 
-    const normX = (x / rect.width) * 2 - 1;
-    const normY = (y / rect.height) * 2 - 1;
+      const x = coords.clientX - rect.left;
+      const y = coords.clientY - rect.top;
 
-    const maxTilt = 12;
-    setCardTransform({
-      rotX: -normY * maxTilt,
-      rotY: normX * maxTilt,
-      glareX: (x / rect.width) * 100,
-      glareY: (y / rect.height) * 100,
-      isHovered: true
+      const normX = (x / rect.width) * 2 - 1;
+      const normY = (y / rect.height) * 2 - 1;
+
+      const maxTilt = 10;
+      setCardTransform({
+        rotX: -normY * maxTilt,
+        rotY: normX * maxTilt,
+        glareX: (x / rect.width) * 100,
+        glareY: (y / rect.height) * 100,
+        isHovered: true
+      });
     });
   };
 
   const handleMouseLeave = () => {
+    if (moveRafRef.current) {
+      cancelAnimationFrame(moveRafRef.current);
+      moveRafRef.current = 0;
+    }
+    pendingCoordsRef.current = null;
     setCardTransform({
       rotX: 0,
       rotY: 0,
@@ -479,16 +504,20 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
                 onMouseLeave={handleMouseLeave}
                 className="relative w-full max-w-[470px] h-[290px] sm:h-[420px] flex items-center justify-center perspective-1200 select-none"
               >
-                {/* Ambient Three.js Interactive 3D Cinema Optics Sculpture */}
-                <div
-                  className={`absolute inset-0 transition-all duration-500 ${
-                    stageMode === 'sculpture'
-                      ? 'z-30 opacity-100 scale-100'
-                      : 'z-0 opacity-75 scale-95 pointer-events-none lg:pointer-events-auto'
-                  }`}
-                >
-                  <HeroSpatialSculpture className="w-full h-full" />
-                </div>
+                {/* On-Demand Three.js Interactive 3D Cinema Optics Sculpture (mounts ONLY when 3D mode is active) */}
+                {stageMode === 'sculpture' && (
+                  <div className="absolute inset-0 z-30 opacity-100 scale-100">
+                    <Suspense
+                      fallback={
+                        <div className="w-full h-full flex items-center justify-center">
+                          <div className="w-7 h-7 rounded-full border-2 border-white/20 border-t-[#E4583B] animate-spin" />
+                        </div>
+                      }
+                    >
+                      <HeroSpatialSculpture className="w-full h-full" />
+                    </Suspense>
+                  </div>
+                )}
 
                 {/* FANNED 3D SHOWREEL CARD DECK (Signature Stacked Cinema Frame) */}
                 {stageMode === 'deck' && (

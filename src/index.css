@@ -70,6 +70,7 @@
 }
 
 html {
+  scroll-behavior: smooth;
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
@@ -79,9 +80,9 @@ html {
   color: var(--brand-ivory);
 }
 
-@media (pointer: coarse) {
+@media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
   }
 }
 
@@ -348,13 +349,26 @@ svg.lucide,
 }
 
 [data-theme="light"] body {
-  background-color: #FAF8F3 !important;
+  position: relative;
+  isolation: isolate;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #14161A !important;
+}
+
+/* GPU-composited fixed Daylight Gradient layer (eliminates full-page scroll repaints) */
+[data-theme="light"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #FAF8F3;
   background-image:
     radial-gradient(ellipse 76% 52% at 12% 8%, rgba(255, 224, 190, 0.44) 0%, rgba(255, 238, 218, 0.18) 46%, transparent 78%),
     radial-gradient(ellipse 70% 58% at 88% 82%, rgba(210, 229, 248, 0.40) 0%, rgba(226, 239, 250, 0.15) 52%, transparent 82%),
-    linear-gradient(162deg, #FCFBF7 0%, #F7F3EA 46%, #F0F4F8 78%, #F5F1E7 100%) !important;
-  background-attachment: fixed !important;
-  color: #14161A !important;
+    linear-gradient(162deg, #FCFBF7 0%, #F7F3EA 46%, #F0F4F8 78%, #F5F1E7 100%);
+  transform: translateZ(0);
 }
 
 [data-theme="light"] .app-shell-canvas {

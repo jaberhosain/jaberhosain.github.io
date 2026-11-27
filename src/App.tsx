@@ -3,30 +3,76 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
 import { DesignOverridesProvider } from './context/DesignOverridesContext';
 import { NavigationProvider, useNavigation } from './context/NavigationContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { VideoModal } from './components/VideoModal';
-import { LightboxModal } from './components/LightboxModal';
-import { AdminDashboard } from './components/admin/AdminDashboard';
-import { MobileAdminDashboard } from './components/admin/mobile/MobileAdminDashboard';
 import { HomePage } from './components/pages/HomePage';
-import { AboutPage } from './components/pages/AboutPage';
-import { VideosPage } from './components/pages/VideosPage';
-import { DesignPage } from './components/pages/DesignPage';
-import { SkillsPage } from './components/pages/SkillsPage';
-import { GameZonePage } from './components/pages/GameZonePage';
-import { ContactPage } from './components/pages/ContactPage';
-import { PortfolioAIAgent } from './components/PortfolioAIAgent';
 import { WelcomeSalamToast } from './components/WelcomeSalamToast';
-import { StudioBackdrop3D } from './components/three/StudioBackdrop3D';
 import { StudioCursor } from './components/common/StudioCursor';
 import { SmoothScrollEngine } from './components/common/SmoothScrollEngine';
 import { CustomLayersRenderer } from './components/common/CustomLayersRenderer';
 import { VideoShowcaseItem, ProjectItem } from './types/portfolio';
+
+// Code-split heavy Admin consoles, secondary pages, modals, AI widget, and 3D WebGL backdrop
+// so the public homepage opens instantaneously without parsing 300KB+ of unused code.
+const AdminDashboard = lazy(() =>
+  import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const MobileAdminDashboard = lazy(() =>
+  import('./components/admin/mobile/MobileAdminDashboard').then((m) => ({
+    default: m.MobileAdminDashboard
+  }))
+);
+const AboutPage = lazy(() =>
+  import('./components/pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const VideosPage = lazy(() =>
+  import('./components/pages/VideosPage').then((m) => ({ default: m.VideosPage }))
+);
+const DesignPage = lazy(() =>
+  import('./components/pages/DesignPage').then((m) => ({ default: m.DesignPage }))
+);
+const SkillsPage = lazy(() =>
+  import('./components/pages/SkillsPage').then((m) => ({ default: m.SkillsPage }))
+);
+const GameZonePage = lazy(() =>
+  import('./components/pages/GameZonePage').then((m) => ({ default: m.GameZonePage }))
+);
+const ContactPage = lazy(() =>
+  import('./components/pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const VideoModal = lazy(() =>
+  import('./components/VideoModal').then((m) => ({ default: m.VideoModal }))
+);
+const LightboxModal = lazy(() =>
+  import('./components/LightboxModal').then((m) => ({ default: m.LightboxModal }))
+);
+const PortfolioAIAgent = lazy(() =>
+  import('./components/PortfolioAIAgent').then((m) => ({ default: m.PortfolioAIAgent }))
+);
+const StudioBackdrop3D = lazy(() =>
+  import('./components/three/StudioBackdrop3D').then((m) => ({ default: m.StudioBackdrop3D }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="w-7 h-7 rounded-full border-2 border-[#E4583B]/30 border-t-[#E4583B] animate-spin" />
+    </div>
+  );
+}
+
+function AdminLoadingFallback() {
+  return (
+    <div className="min-h-screen bg-[#040406] text-white flex flex-col items-center justify-center gap-3">
+      <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin" />
+      <span className="text-xs text-white/55">Loading Studio Console...</span>
+    </div>
+  );
+}
 
 function NavigationWithFocusSync({ children }: { children: React.ReactNode }) {
   const { portfolio } = usePortfolio();
@@ -39,6 +85,7 @@ function NavigationWithFocusSync({ children }: { children: React.ReactNode }) {
 
 function MainApp() {
   const { currentPage, navigateTo } = useNavigation();
+  const { activeThemeId } = usePortfolio();
 
   const checkIsAdmin = (): boolean => {
     if (typeof window === 'undefined') return false;
@@ -62,6 +109,9 @@ function MainApp() {
     return typeof window !== 'undefined' ? window.innerWidth <= 768 : false;
   });
 
+  // Defer mounting non-critical 3D backdrop & floating assistant until after first paint
+  const [deferredReady, setDeferredReady] = useState<boolean>(false);
+
   const [activeVideo, setActiveVideo] = useState<VideoShowcaseItem | null>(null);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [activeLightboxIndex, setActiveLightboxIndex] = useState<number>(0);
@@ -71,12 +121,27 @@ function MainApp() {
     setActiveProject(proj);
   };
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let timerId = 0;
+    const idleCb = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    if (typeof idleCb === 'function') {
+      const handle = idleCb(() => setDeferredReady(true), { timeout: 650 });
+      return () => {
+        const cancelIdle = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+        if (typeof cancelIdle === 'function') cancelIdle(handle);
+      };
+    }
+    timerId = window.setTimeout(() => setDeferredReady(true), 450);
+    return () => window.clearTimeout(timerId);
+  }, []);
+
   // Track responsive screen width for mobile admin breakpoint (<= 768px)
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth <= 768);
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
@@ -107,35 +172,61 @@ function MainApp() {
 
   // If visitor opens /admin:
   // On mobile screens (<= 768px), render dedicated MobileAdminDashboard
-  // On desktop / tablet-landscape, render untouched locked AdminDashboard
+  // On desktop / tablet-landscape, render AdminDashboard
   if (isAdminRoute) {
-    return isMobile ? (
-      <MobileAdminDashboard onBackToSite={navigateToHome} />
-    ) : (
-      <AdminDashboard onBackToSite={navigateToHome} />
+    return (
+      <Suspense fallback={<AdminLoadingFallback />}>
+        {isMobile ? (
+          <MobileAdminDashboard onBackToSite={navigateToHome} />
+        ) : (
+          <AdminDashboard onBackToSite={navigateToHome} />
+        )}
+      </Suspense>
     );
   }
 
   const renderActivePage = () => {
     switch (currentPage) {
       case 'about':
-        return <AboutPage key="about" />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <AboutPage key="about" />
+          </Suspense>
+        );
       case 'videos':
         return (
-          <VideosPage
-            key="videos"
-            onOpenVideo={(vid) => setActiveVideo(vid)}
-            onOpenLightbox={handleOpenLightbox}
-          />
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <VideosPage
+              key="videos"
+              onOpenVideo={(vid) => setActiveVideo(vid)}
+              onOpenLightbox={handleOpenLightbox}
+            />
+          </Suspense>
         );
       case 'design':
-        return <DesignPage key="design" onOpenLightbox={handleOpenLightbox} />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <DesignPage key="design" onOpenLightbox={handleOpenLightbox} />
+          </Suspense>
+        );
       case 'skills':
-        return <SkillsPage key="skills" />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <SkillsPage key="skills" />
+          </Suspense>
+        );
       case 'games':
-        return <GameZonePage key="games" />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <GameZonePage key="games" />
+          </Suspense>
+        );
       case 'contact':
-        return <ContactPage key="contact" />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <ContactPage key="contact" />
+          </Suspense>
+        );
       case 'home':
       default:
         return (
@@ -148,20 +239,31 @@ function MainApp() {
     }
   };
 
-  // PUBLIC WEBSITE (3D WebGL Spatial World + Multi-page architecture)
+  // Mount WebGL 3D backdrop after first paint only on non-light themes (Light uses GPU-composited Daylight Gradient)
+  const shouldMountWebGLBackdrop = deferredReady && activeThemeId !== 'light';
+
+  // PUBLIC WEBSITE
   return (
     <div className="app-shell-canvas relative min-h-screen bg-[#121419] text-[#F4F0E8] flex flex-col font-sans selection:bg-[#E4583B] selection:text-white overflow-x-clip">
-      {/* Context-Aware Kinetic Studio Cursor (Desktop fine pointers only) */}
+      {/* Context-Aware Kinetic Studio Cursor (Desktop fine pointers only, idle-sleeping) */}
       <StudioCursor />
 
-      {/* Silky Desktop Wheel Inertia & GPU Top Scroll Progress Bar */}
+      {/* Native GPU Compositor Scroll Progress Hairline */}
       <SmoothScrollEngine />
 
       {/* Subtle Cinema Cut Transition Indicator on route switch */}
-      <div key={`cut-${currentPage}`} aria-hidden="true" className="animate-route-cut fixed top-0 left-0 right-0 h-[2px] z-[60] pointer-events-none" />
+      <div
+        key={`cut-${currentPage}`}
+        aria-hidden="true"
+        className="animate-route-cut fixed top-0 left-0 right-0 h-[2px] z-[60] pointer-events-none"
+      />
 
-      {/* Persistent Three.js Interactive 3D WebGL Backdrop */}
-      <StudioBackdrop3D activePage={currentPage} />
+      {/* Deferred Three.js Interactive 3D WebGL Backdrop (Dark/Accent Studio Themes) */}
+      {shouldMountWebGLBackdrop && (
+        <Suspense fallback={null}>
+          <StudioBackdrop3D activePage={currentPage} />
+        </Suspense>
+      )}
 
       {/* Global Custom Studio Canvas Layers */}
       <CustomLayersRenderer sectionTarget="global" />
@@ -181,28 +283,36 @@ function MainApp() {
         <Footer onOpenAdmin={() => setIsAdminRoute(true)} />
       </div>
 
-      {/* Video Modal Player */}
+      {/* Video Modal Player (Lazy-loaded on demand) */}
       {activeVideo && (
-        <VideoModal
-          video={activeVideo}
-          onClose={() => setActiveVideo(null)}
-        />
+        <Suspense fallback={null}>
+          <VideoModal
+            video={activeVideo}
+            onClose={() => setActiveVideo(null)}
+          />
+        </Suspense>
       )}
 
-      {/* Creative Works / Graphics Lightbox Modal */}
+      {/* Creative Works / Graphics Lightbox Modal (Lazy-loaded on demand) */}
       {activeProject && (
-        <LightboxModal
-          project={activeProject}
-          initialIndex={activeLightboxIndex}
-          onClose={() => {
-            setActiveProject(null);
-            setActiveLightboxIndex(0);
-          }}
-        />
+        <Suspense fallback={null}>
+          <LightboxModal
+            project={activeProject}
+            initialIndex={activeLightboxIndex}
+            onClose={() => {
+              setActiveProject(null);
+              setActiveLightboxIndex(0);
+            }}
+          />
+        </Suspense>
       )}
 
-      {/* Floating Portfolio AI Agent */}
-      <PortfolioAIAgent />
+      {/* Floating Portfolio AI Agent (Deferred after first paint) */}
+      {deferredReady && (
+        <Suspense fallback={null}>
+          <PortfolioAIAgent />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -218,4 +328,3 @@ export default function App() {
     </PortfolioProvider>
   );
 }
-

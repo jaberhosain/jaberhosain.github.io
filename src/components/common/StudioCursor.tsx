@@ -3,13 +3,12 @@ import React, { useEffect, useRef } from 'react';
 type CursorMode = 'default' | 'pointer' | 'play' | 'view' | 'drag';
 
 /**
- * Uncommon Director's Kinetic Aperture Reticle & Optical Trail Cursor:
- * - Contrast-adaptive: Automatically switches ink tones between Daylight Gradient surfaces
- *   and dark Obsidian Islands / Dark Mode so it stays razor-sharp everywhere.
- * - Velocity-reactive aperture ring with 4 rotating cinema viewfinder brackets.
- * - 3 staggered micro trailing light motes creating a subtle liquid ribbon on motion.
- * - Interactive magnetic pill morphing into PLAY / VIEW / 3D reticles + click shockwave ripple.
- * - Automatically disabled on touch devices, prefers-reduced-motion, and native text/video inputs.
+ * High-Performance Director's Kinetic Aperture Reticle & Optical Trail Cursor:
+ * - Zero idle CPU usage: On-demand rAF loop starts on pointer movement and sleeps automatically
+ *   as soon as the reticle and trail settle.
+ * - Zero per-frame getComputedStyle thrashing: caches theme accent color via MutationObserver.
+ * - Contrast-adaptive between Daylight Gradient and Obsidian Dark surfaces.
+ * - Automatically disabled on touch devices, prefers-reduced-motion, and native inputs.
  */
 export const StudioCursor: React.FC = () => {
   const dotRef = useRef<HTMLDivElement>(null);
@@ -48,10 +47,29 @@ export const StudioCursor: React.FC = () => {
     let lastClientX = -120;
     let lastClientY = -120;
     let rafId = 0;
+    let lastTime = performance.now();
+
+    // Cache accent color & theme instead of calling getComputedStyle 60 times/sec!
+    let cachedAccent = '#E4583B';
+    let cachedTheme = document.documentElement.getAttribute('data-theme') || 'light';
+
+    const refreshCachedTheme = () => {
+      cachedTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      const computed = getComputedStyle(document.documentElement)
+        .getPropertyValue('--brand-orange')
+        .trim();
+      cachedAccent = computed || '#E4583B';
+    };
+    refreshCachedTheme();
+
+    const themeObserver = new MutationObserver(refreshCachedTheme);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'style']
+    });
 
     const isSurfaceDark = (target: EventTarget | null): boolean => {
-      const theme = document.documentElement.getAttribute('data-theme') || 'light';
-      if (theme !== 'light') return true;
+      if (cachedTheme !== 'light') return true;
       if (target instanceof Element) {
         if (
           target.closest(
@@ -62,13 +80,6 @@ export const StudioCursor: React.FC = () => {
         }
       }
       return false;
-    };
-
-    const getAccentColor = (): string => {
-      const computed = getComputedStyle(document.documentElement)
-        .getPropertyValue('--brand-orange')
-        .trim();
-      return computed || '#E4583B';
     };
 
     const applyModeStyles = (
@@ -84,7 +95,7 @@ export const StudioCursor: React.FC = () => {
       const brackets = bracketsRef.current;
       if (!dot || !ring || !label || !brackets) return;
 
-      const accent = getAccentColor();
+      const accent = cachedAccent;
       const shouldShow = visible && !hideCustom;
 
       dot.style.opacity = shouldShow
@@ -135,26 +146,22 @@ export const StudioCursor: React.FC = () => {
       ring.style.backgroundColor = bg;
       ring.style.borderColor = borderColor;
       ring.style.color = textColor;
-      ring.style.boxShadow =
-        mode === 'play' || mode === 'view' || mode === 'drag'
-          ? `0 12px 28px -8px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16)`
-          : overDark
-          ? '0 0 18px rgba(244, 240, 232, 0.08)'
-          : '0 6px 18px -6px rgba(20, 22, 26, 0.16)';
       ring.dataset.scale = String(pressScale);
 
-      // Update corner viewfinder brackets tint
       brackets.style.color = bracketColor;
       brackets.style.opacity =
         mode === 'pointer' || mode === 'play' || mode === 'view' || mode === 'drag'
           ? '0.95'
           : '0.68';
 
-      // Precision central ink/ivory core
       dot.style.backgroundColor = overDark ? '#F4F0E8' : '#14161A';
-      dot.style.boxShadow = overDark
-        ? `0 0 10px ${accent}, 0 0 4px rgba(255, 255, 255, 0.8)`
-        : `0 0 8px rgba(209, 74, 43, 0.35)`;
+
+      for (let i = 0; i < 3; i++) {
+        const mote = trailRefs.current[i];
+        if (mote) {
+          mote.style.backgroundColor = i === 0 ? accent : overDark ? '#F4F0E8' : '#14161A';
+        }
+      }
 
       if (labelText) {
         label.textContent = labelText;
@@ -189,27 +196,119 @@ export const StudioCursor: React.FC = () => {
     const triggerRipple = (x: number, y: number) => {
       const ripple = rippleRef.current;
       if (!ripple || isOverNativeControl) return;
-      const accent = getAccentColor();
-      ripple.style.borderColor = accent;
+      ripple.style.borderColor = cachedAccent;
       ripple.style.left = `${x}px`;
       ripple.style.top = `${y}px`;
       ripple.style.transition = 'none';
       ripple.style.transform = 'translate3d(-50%, -50%, 0) scale(0.35)';
       ripple.style.opacity = '0.85';
 
-      // Force style flush cleanly for crisp replay
-      void ripple.offsetWidth;
-
-      ripple.style.transition =
-        'transform 420ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease-out';
-      ripple.style.transform = 'translate3d(-50%, -50%, 0) scale(2.15)';
-      ripple.style.opacity = '0';
+      requestAnimationFrame(() => {
+        if (!rippleRef.current) return;
+        rippleRef.current.style.transition =
+          'transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 380ms ease-out';
+        rippleRef.current.style.transform = 'translate3d(-50%, -50%, 0) scale(2.1)';
+        rippleRef.current.style.opacity = '0';
+      });
     };
 
+    const tick = (now: number) => {
+      rafId = 0;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (!isVisible) return;
+
+      const vx = mouseX - lastClientX;
+      const vy = mouseY - lastClientY;
+      lastClientX = mouseX;
+      lastClientY = mouseY;
+
+      const speed = Math.hypot(vx, vy);
+      const dotFactor = 1 - Math.exp(-44 * dt);
+      const ringFactor = 1 - Math.exp(-16 * dt);
+
+      dotX += (mouseX - dotX) * dotFactor;
+      dotY += (mouseY - dotY) * dotFactor;
+      ringX += (mouseX - ringX) * ringFactor;
+      ringY += (mouseY - ringY) * ringFactor;
+
+      bracketAngle = (bracketAngle + dt * (14 + Math.min(80, speed * 1.4))) % 360;
+
+      const dxRing = ringX - mouseX;
+      const dyRing = ringY - mouseY;
+      const lagDist = Math.hypot(dxRing, dyRing);
+      const stretch =
+        currentMode === 'default' || currentMode === 'pointer'
+          ? Math.min(0.16, lagDist * 0.0035)
+          : 0;
+      const travelAngle = Math.atan2(dyRing, dxRing) * (180 / Math.PI);
+
+      if (dotRef.current) {
+        dotRef.current.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate3d(-50%, -50%, 0)`;
+      }
+
+      if (ringRef.current) {
+        const baseScale = Number(ringRef.current.dataset.scale || '1');
+        const sx = (baseScale * (1 + stretch)).toFixed(3);
+        const sy = (baseScale * (1 - stretch * 0.45)).toFixed(3);
+        ringRef.current.style.transform =
+          stretch > 0.012
+            ? `translate3d(${ringX}px, ${ringY}px, 0) translate3d(-50%, -50%, 0) rotate(${travelAngle.toFixed(
+                1
+              )}deg) scale(${sx}, ${sy}) rotate(${(-travelAngle).toFixed(1)}deg)`
+            : `translate3d(${ringX}px, ${ringY}px, 0) translate3d(-50%, -50%, 0) scale(${baseScale})`;
+      }
+
+      if (bracketsRef.current) {
+        bracketsRef.current.style.transform = `rotate(${bracketAngle.toFixed(1)}deg)`;
+      }
+
+      let maxTrailLag = 0;
+      const trailRates = [24, 15, 9];
+      for (let i = 0; i < 3; i++) {
+        const prev = i === 0 ? { x: dotX, y: dotY } : trailPos[i - 1];
+        const f = 1 - Math.exp(-trailRates[i] * dt);
+        trailPos[i].x += (prev.x - trailPos[i].x) * f;
+        trailPos[i].y += (prev.y - trailPos[i].y) * f;
+
+        const mote = trailRefs.current[i];
+        if (mote) {
+          const dist = Math.hypot(trailPos[i].x - dotX, trailPos[i].y - dotY);
+          if (dist > maxTrailLag) maxTrailLag = dist;
+          const showTrail =
+            !isOverNativeControl &&
+            currentMode !== 'play' &&
+            currentMode !== 'view' &&
+            currentMode !== 'drag' &&
+            dist > 2.2;
+          mote.style.opacity = showTrail ? String((0.55 - i * 0.14).toFixed(2)) : '0';
+          if (showTrail) {
+            mote.style.transform = `translate3d(${trailPos[i].x}px, ${trailPos[i].y}px, 0) translate3d(-50%, -50%, 0)`;
+          }
+        }
+      }
+
+      // Auto-sleep when cursor has settled (0% idle CPU usage!)
+      const dotDist = Math.hypot(mouseX - dotX, mouseY - dotY);
+      if (dotDist > 0.25 || lagDist > 0.35 || maxTrailLag > 2.0) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const wakeLoop = () => {
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    let lastTarget: EventTarget | null = null;
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       mouseX = e.clientX;
       mouseY = e.clientY;
+
       if (!isVisible) {
         dotX = mouseX;
         dotY = mouseY;
@@ -222,22 +321,28 @@ export const StudioCursor: React.FC = () => {
           p.y = mouseY;
         });
         isVisible = true;
+        applyModeStyles(currentMode, isPressed, true, currentOverDarkSurface, isOverNativeControl);
       }
 
-      const { mode, nativeOnly } = resolveMode(e.target);
-      const darkSurface = isSurfaceDark(e.target);
+      // Only run DOM closest() inspection when hovering a different DOM node
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        const { mode, nativeOnly } = resolveMode(e.target);
+        const darkSurface = isSurfaceDark(e.target);
 
-      if (
-        mode !== currentMode ||
-        darkSurface !== currentOverDarkSurface ||
-        nativeOnly !== isOverNativeControl ||
-        (ringRef.current && ringRef.current.style.opacity !== '1' && !nativeOnly)
-      ) {
-        currentMode = mode;
-        currentOverDarkSurface = darkSurface;
-        isOverNativeControl = nativeOnly;
-        applyModeStyles(currentMode, isPressed, isVisible, currentOverDarkSurface, isOverNativeControl);
+        if (
+          mode !== currentMode ||
+          darkSurface !== currentOverDarkSurface ||
+          nativeOnly !== isOverNativeControl
+        ) {
+          currentMode = mode;
+          currentOverDarkSurface = darkSurface;
+          isOverNativeControl = nativeOnly;
+          applyModeStyles(currentMode, isPressed, isVisible, currentOverDarkSurface, isOverNativeControl);
+        }
       }
+
+      wakeLoop();
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -245,110 +350,36 @@ export const StudioCursor: React.FC = () => {
       isPressed = true;
       applyModeStyles(currentMode, isPressed, isVisible, currentOverDarkSurface, isOverNativeControl);
       triggerRipple(e.clientX, e.clientY);
+      wakeLoop();
     };
 
     const onPointerUp = () => {
       isPressed = false;
       applyModeStyles(currentMode, isPressed, isVisible, currentOverDarkSurface, isOverNativeControl);
+      wakeLoop();
     };
 
     const onMouseLeave = () => {
       isVisible = false;
+      lastTarget = null;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       applyModeStyles(currentMode, isPressed, false, currentOverDarkSurface, isOverNativeControl);
       trailRefs.current.forEach((el) => {
         if (el) el.style.opacity = '0';
       });
     };
 
-    let lastTime = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
-
-      if (isVisible) {
-        const vx = mouseX - lastClientX;
-        const vy = mouseY - lastClientY;
-        lastClientX = mouseX;
-        lastClientY = mouseY;
-
-        const speed = Math.hypot(vx, vy);
-        const dotFactor = 1 - Math.exp(-44 * dt);
-        const ringFactor = 1 - Math.exp(-15 * dt);
-
-        dotX += (mouseX - dotX) * dotFactor;
-        dotY += (mouseY - dotY) * dotFactor;
-        ringX += (mouseX - ringX) * ringFactor;
-        ringY += (mouseY - ringY) * ringFactor;
-
-        // Subtle continuous cinema reticle spin boosted gently by movement
-        bracketAngle = (bracketAngle + dt * (18 + Math.min(90, speed * 1.6))) % 360;
-
-        // Smooth velocity stretch on outer ring when moving swiftly
-        const dxRing = ringX - mouseX;
-        const dyRing = ringY - mouseY;
-        const lagDist = Math.hypot(dxRing, dyRing);
-        const stretch =
-          currentMode === 'default' || currentMode === 'pointer'
-            ? Math.min(0.18, lagDist * 0.0038)
-            : 0;
-        const travelAngle = Math.atan2(dyRing, dxRing) * (180 / Math.PI);
-
-        if (dotRef.current) {
-          dotRef.current.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate3d(-50%, -50%, 0)`;
-        }
-
-        if (ringRef.current) {
-          const baseScale = Number(ringRef.current.dataset.scale || '1');
-          const sx = (baseScale * (1 + stretch)).toFixed(3);
-          const sy = (baseScale * (1 - stretch * 0.45)).toFixed(3);
-          ringRef.current.style.transform =
-            stretch > 0.012
-              ? `translate3d(${ringX}px, ${ringY}px, 0) translate3d(-50%, -50%, 0) rotate(${travelAngle.toFixed(
-                  1
-                )}deg) scale(${sx}, ${sy}) rotate(${(-travelAngle).toFixed(1)}deg)`
-              : `translate3d(${ringX}px, ${ringY}px, 0) translate3d(-50%, -50%, 0) scale(${baseScale})`;
-        }
-
-        if (bracketsRef.current) {
-          bracketsRef.current.style.transform = `rotate(${bracketAngle.toFixed(1)}deg)`;
-        }
-
-        // Update 3 staggered liquid ribbon motes behind focal point
-        const accent = getAccentColor();
-        const trailRates = [24, 15, 9];
-        for (let i = 0; i < 3; i++) {
-          const prev = i === 0 ? { x: dotX, y: dotY } : trailPos[i - 1];
-          const f = 1 - Math.exp(-trailRates[i] * dt);
-          trailPos[i].x += (prev.x - trailPos[i].x) * f;
-          trailPos[i].y += (prev.y - trailPos[i].y) * f;
-
-          const mote = trailRefs.current[i];
-          if (mote) {
-            const dist = Math.hypot(trailPos[i].x - dotX, trailPos[i].y - dotY);
-            const showTrail =
-              !isOverNativeControl &&
-              currentMode !== 'play' &&
-              currentMode !== 'view' &&
-              currentMode !== 'drag' &&
-              dist > 2.2;
-            mote.style.opacity = showTrail ? String((0.55 - i * 0.14).toFixed(2)) : '0';
-            mote.style.backgroundColor = i === 0 ? accent : currentOverDarkSurface ? '#F4F0E8' : '#14161A';
-            mote.style.transform = `translate3d(${trailPos[i].x}px, ${trailPos[i].y}px, 0) translate3d(-50%, -50%, 0)`;
-          }
-        }
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     document.addEventListener('mouseleave', onMouseLeave);
-    rafId = requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      themeObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
@@ -398,7 +429,7 @@ export const StudioCursor: React.FC = () => {
           opacity: 0,
           borderColor: 'rgba(20, 22, 26, 0.34)',
           backgroundColor: 'rgba(20, 22, 26, 0.04)',
-          willChange: 'transform, width, height'
+          willChange: 'transform'
         }}
       >
         {/* 4 Precision Cinema Aperture Viewfinder Ticks */}

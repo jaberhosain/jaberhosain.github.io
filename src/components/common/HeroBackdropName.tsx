@@ -3,8 +3,9 @@ import { usePortfolio } from '../../context/PortfolioContext';
 
 /**
  * Interactive cursor-tracked architectural outline wordmark for the Hero backdrop.
- * Tracks cursor position across the full hero stage with spring-damped motion at 60fps
- * and zero React re-renders, lighting transparent-fill hairline strokes on hover.
+ * Performance-optimized:
+ * - Zero idle CPU/GPU cost: sleeps automatically when pointer settles or Hero is scrolled off-screen.
+ * - Zero forced reflows on pointermove: caches element bounds on resize/scroll only.
  */
 export const HeroBackdropName: React.FC = () => {
   const { portfolio, loc, language } = usePortfolio();
@@ -30,72 +31,27 @@ export const HeroBackdropName: React.FC = () => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const isTouchOnly =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(pointer: coarse)').matches &&
+      !window.matchMedia?.('(hover: hover)').matches;
 
     let rect = el.getBoundingClientRect();
     let targetX = rect.width * 0.56;
     let targetY = rect.height * 0.45;
     let currentX = targetX;
     let currentY = targetY;
-    let pointerInside = false;
     let currentOpacity = 0.65;
     let targetOpacity = 0.65;
+    let isInView = true;
     let rafId = 0;
-    const startTime = performance.now();
 
     const updateRect = () => {
       if (!containerRef.current) return;
       rect = containerRef.current.getBoundingClientRect();
     };
 
-    const onPointerMove = (e: PointerEvent) => {
-      updateRect();
-      if (rect.width === 0 || rect.height === 0) return;
-
-      const relX = e.clientX - rect.left;
-      const relY = e.clientY - rect.top;
-
-      if (relY >= -90 && relY <= rect.height + 120) {
-        pointerInside = true;
-        targetX = relX;
-        targetY = relY;
-        targetOpacity = 1;
-      } else {
-        pointerInside = false;
-        targetOpacity = 0.6;
-      }
-    };
-
-    const onPointerLeave = () => {
-      pointerInside = false;
-      targetOpacity = 0.6;
-    };
-
-    el.style.setProperty('--spot-x', `${targetX.toFixed(1)}px`);
-    el.style.setProperty('--spot-y', `${targetY.toFixed(1)}px`);
-    el.style.setProperty('--spot-opacity', prefersReduced ? '0.52' : '0.65');
-    el.style.setProperty('--px', '0px');
-    el.style.setProperty('--py', '0px');
-    el.style.setProperty('--rx', '0deg');
-    el.style.setProperty('--ry', '0deg');
-
-    if (prefersReduced) {
-      window.addEventListener('resize', updateRect, { passive: true });
-      return () => window.removeEventListener('resize', updateRect);
-    }
-
-    const animate = (now: number) => {
-      const t = (now - startTime) * 0.001;
-
-      if (!pointerInside && rect.width > 0 && rect.height > 0) {
-        // Gentle idle cinema sweep across the giant outlined letters
-        targetX = rect.width * (0.5 + Math.sin(t * 0.42) * 0.34);
-        targetY = rect.height * (0.46 + Math.cos(t * 0.31) * 0.22);
-      }
-
-      currentX += (targetX - currentX) * 0.14;
-      currentY += (targetY - currentY) * 0.14;
-      currentOpacity += (targetOpacity - currentOpacity) * 0.08;
-
+    const applyVars = () => {
       el.style.setProperty('--spot-x', `${currentX.toFixed(1)}px`);
       el.style.setProperty('--spot-y', `${currentY.toFixed(1)}px`);
       el.style.setProperty('--spot-opacity', currentOpacity.toFixed(3));
@@ -103,25 +59,99 @@ export const HeroBackdropName: React.FC = () => {
       if (rect.width > 0 && rect.height > 0) {
         const nx = (currentX / rect.width - 0.5) * 2;
         const ny = (currentY / rect.height - 0.5) * 2;
-        el.style.setProperty('--px', `${(-nx * 9).toFixed(2)}px`);
-        el.style.setProperty('--py', `${(-ny * 6).toFixed(2)}px`);
-        el.style.setProperty('--ry', `${(nx * 1.4).toFixed(2)}deg`);
-        el.style.setProperty('--rx', `${(-ny * 1.1).toFixed(2)}deg`);
+        el.style.setProperty('--px', `${(-nx * 8).toFixed(2)}px`);
+        el.style.setProperty('--py', `${(-ny * 5).toFixed(2)}px`);
+        el.style.setProperty('--ry', `${(nx * 1.2).toFixed(2)}deg`);
+        el.style.setProperty('--rx', `${(-ny * 1.0).toFixed(2)}deg`);
       }
-
-      rafId = requestAnimationFrame(animate);
     };
+
+    applyVars();
+
+    if (prefersReduced || isTouchOnly) {
+      window.addEventListener('resize', updateRect, { passive: true });
+      return () => window.removeEventListener('resize', updateRect);
+    }
+
+    const animate = () => {
+      rafId = 0;
+      if (!isInView) return;
+
+      const dx = targetX - currentX;
+      const dy = targetY - currentY;
+      const dOp = targetOpacity - currentOpacity;
+
+      currentX += dx * 0.16;
+      currentY += dy * 0.16;
+      currentOpacity += dOp * 0.1;
+
+      applyVars();
+
+      // Sleep cleanly once cursor spotlight has settled (0% idle GPU mask repaint!)
+      if (Math.abs(dx) > 0.6 || Math.abs(dy) > 0.6 || Math.abs(dOp) > 0.008) {
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    const wake = () => {
+      if (!rafId && isInView) {
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isInView || e.pointerType === 'touch') return;
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+
+      if (relY >= -90 && relY <= rect.height + 120) {
+        targetX = relX;
+        targetY = relY;
+        targetOpacity = 1;
+        wake();
+      } else if (targetOpacity !== 0.6) {
+        targetOpacity = 0.6;
+        wake();
+      }
+    };
+
+    const onPointerLeave = () => {
+      targetOpacity = 0.6;
+      wake();
+    };
+
+    let io: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          isInView = Boolean(entry?.isIntersecting);
+          if (isInView) {
+            updateRect();
+          } else if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        },
+        { threshold: 0.01 }
+      );
+      io.observe(el);
+    }
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('mouseleave', onPointerLeave);
     window.addEventListener('resize', updateRect, { passive: true });
-    rafId = requestAnimationFrame(animate);
+    window.addEventListener('scroll', updateRect, { passive: true });
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      io?.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('mouseleave', onPointerLeave);
       window.removeEventListener('resize', updateRect);
+      window.removeEventListener('scroll', updateRect);
     };
   }, []);
 
@@ -178,7 +208,7 @@ export const HeroBackdropName: React.FC = () => {
       {/* Layer 1: Always-on Subtle Architectural Etched Outline */}
       <div className="absolute inset-0 flex items-center justify-center px-2 sm:px-6">
         <div
-          className="hero-stroke-base flex flex-col items-center justify-center text-center whitespace-nowrap will-change-transform"
+          className="hero-stroke-base flex flex-col items-center justify-center text-center whitespace-nowrap"
           style={wordmarkTypography}
         >
           {renderLines('base')}
@@ -197,7 +227,7 @@ export const HeroBackdropName: React.FC = () => {
         }}
       >
         <div
-          className="hero-stroke-spot flex flex-col items-center justify-center text-center whitespace-nowrap will-change-transform"
+          className="hero-stroke-spot flex flex-col items-center justify-center text-center whitespace-nowrap"
           style={wordmarkTypography}
         >
           {renderLines('spot')}
@@ -216,7 +246,7 @@ export const HeroBackdropName: React.FC = () => {
         }}
       >
         <div
-          className="hero-stroke-accent flex flex-col items-center justify-center text-center whitespace-nowrap will-change-transform"
+          className="hero-stroke-accent flex flex-col items-center justify-center text-center whitespace-nowrap"
           style={wordmarkTypography}
         >
           {renderLines('accent')}

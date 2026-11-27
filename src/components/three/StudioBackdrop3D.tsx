@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   detectSoftwareGl,
   disposeObjectHierarchy,
@@ -88,12 +87,13 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
     const height = container.clientHeight || window.innerHeight;
     const isCompactViewport = width < 768;
 
+    // Cap background WebGL DPR at 1.25 for silky 60fps fill-rate on high-DPI & 4K displays
     renderer.setPixelRatio(
-      isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, isCompactViewport ? 1.5 : 2)
+      isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, isCompactViewport ? 1 : 1.25)
     );
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = false;
     container.appendChild(renderer.domElement);
@@ -106,32 +106,27 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 80);
     camera.position.set(0, 0.35, 12.8);
 
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
-    scene.environment = envTarget.texture;
-    roomEnv.dispose();
-
+    // Lightweight direct studio lighting (avoids blocking PMREM RoomEnvironment cubemap compile on open)
     const hemiLight = new THREE.HemisphereLight(
       palette.rimLight,
       palette.bg,
-      palette.isLight ? 1.15 : 0.65
+      palette.isLight ? 1.25 : 0.92
     );
     scene.add(hemiLight);
 
     const grazingRimLight = new THREE.DirectionalLight(
       palette.secondary,
-      palette.isLight ? 1.1 : 1.45
+      palette.isLight ? 1.2 : 1.65
     );
     grazingRimLight.position.set(-7, 6.5, -11);
     scene.add(grazingRimLight);
 
-    const warmAccentLight = new THREE.PointLight(palette.accent, 20, 36, 1.5);
+    const warmAccentLight = new THREE.PointLight(palette.accent, 22, 36, 1.5);
     warmAccentLight.position.set(6.5, -0.5, -6.5);
     scene.add(warmAccentLight);
 
     // =========================================================================
-    // 1. PRESET A: LIQUID OBSIDIAN SILK-WAVE
+    // 1. PRESET A: LIQUID OBSIDIAN SILK-WAVE (Optimized smooth geometry)
     // =========================================================================
     const waveUniforms = {
       uTime: { value: 0 },
@@ -140,17 +135,14 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
       uIntensity: { value: studioRef.current.waveIntensity ?? 1 }
     };
 
-    const waveSegmentsX = isSoftware ? 56 : isCompactViewport ? 52 : 112;
-    const waveSegmentsY = isSoftware ? 38 : isCompactViewport ? 34 : 74;
+    const waveSegmentsX = isSoftware ? 32 : isCompactViewport ? 32 : 48;
+    const waveSegmentsY = isSoftware ? 22 : isCompactViewport ? 22 : 32;
     const waveGeo = new THREE.PlaneGeometry(46, 30, waveSegmentsX, waveSegmentsY);
 
-    const waveMat = new THREE.MeshPhysicalMaterial({
+    const waveMat = new THREE.MeshStandardMaterial({
       color: palette.isLight ? 0xe7e1d5 : 0x14161c,
-      metalness: palette.isLight ? 0.14 : 0.72,
-      roughness: palette.isLight ? 0.52 : 0.34,
-      clearcoat: palette.isLight ? 0.15 : 0.42,
-      clearcoatRoughness: 0.28,
-      envMapIntensity: palette.isLight ? 0.55 : 0.92
+      metalness: palette.isLight ? 0.14 : 0.62,
+      roughness: palette.isLight ? 0.52 : 0.38
     });
 
     waveMat.onBeforeCompile = (shader) => {
@@ -220,25 +212,24 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
     // 3. PRESET C: ORBITAL 3D CINEMA RINGS & GLASS PRISMS
     // =========================================================================
     const orbitalGroup = new THREE.Group();
-    const ringMat = new THREE.MeshPhysicalMaterial({
+    const ringMat = new THREE.MeshStandardMaterial({
       color: palette.secondary,
-      metalness: 0.78,
-      roughness: 0.22,
-      clearcoat: 0.65,
+      metalness: 0.7,
+      roughness: 0.26,
       transparent: true,
       opacity: 0.75
     });
-    const accentRingMat = new THREE.MeshPhysicalMaterial({
+    const accentRingMat = new THREE.MeshStandardMaterial({
       color: palette.accent,
       metalness: 0.55,
-      roughness: 0.25,
+      roughness: 0.28,
       emissive: new THREE.Color(palette.accent),
       emissiveIntensity: 0.22
     });
 
-    const torus1 = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.055, 24, 120), ringMat);
-    const torus2 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.04, 24, 100), accentRingMat);
-    const torus3 = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.035, 20, 120), ringMat);
+    const torus1 = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.055, 16, 72), ringMat);
+    const torus2 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.04, 16, 64), accentRingMat);
+    const torus3 = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.035, 14, 72), ringMat);
     torus1.rotation.set(0.6, 0.25, 0);
     torus2.rotation.set(-0.5, 0.7, 0.3);
     torus3.rotation.set(0.3, -0.4, 0.5);
@@ -399,10 +390,6 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
       }
     };
 
-    if (!isSoftware) {
-      renderer.compile(scene, camera);
-    }
-
     let targetPointerX = 0;
     let targetPointerY = 0;
     let targetScrollY = window.scrollY || 0;
@@ -410,6 +397,7 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
     let smoothPointerY = 0;
     let smoothScrollY = targetScrollY;
     let isContextLost = false;
+    let isTabHidden = document.hidden;
 
     const onPointerMove = (e: PointerEvent) => {
       targetPointerX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
@@ -425,8 +413,12 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2));
+      renderer.setPixelRatio(isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, w < 768 ? 1 : 1.25));
       renderer.setSize(w, h);
+    };
+
+    const onVisibilityChange = () => {
+      isTabHidden = document.hidden;
     };
 
     const onContextLost = (e: Event) => {
@@ -474,9 +466,11 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
 
     renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    syncThemeColors();
 
     let frameId = 0;
     let isDisposed = false;
@@ -514,7 +508,7 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      if (isContextLost) {
+      if (isContextLost || isTabHidden) {
         if (isSoftware) afterDraw(tick);
         else frameId = requestAnimationFrame(tick);
         return;
@@ -539,7 +533,6 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
 
       waveUniforms.uIntensity.value = cfg.waveIntensity ?? 1;
       syncCustomPlaneTexture();
-      syncThemeColors();
 
       const dampFactor = reducedMotion ? 12 : 4.0;
       smoothPointerX = THREE.MathUtils.damp(smoothPointerX, targetPointerX, dampFactor, dt);
@@ -618,12 +611,11 @@ export const StudioBackdrop3D: React.FC<StudioBackdrop3DProps> = ({ activePage }
       if (activeTexture) activeTexture.dispose();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       disposeObjectHierarchy(scene);
-      envTarget.dispose();
-      pmremGenerator.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

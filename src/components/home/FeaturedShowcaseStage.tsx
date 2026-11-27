@@ -403,6 +403,7 @@ export const FeaturedShowcaseStage: React.FC<FeaturedShowcaseStageProps> = ({
       scrimRefs: (HTMLDivElement | null)[]
     ) => {
       const isTabletOrDesktop = window.innerWidth >= 768;
+      const vh = window.innerHeight;
 
       for (let i = 0; i < refs.length; i++) {
         const card = refs[i];
@@ -411,25 +412,42 @@ export const FeaturedShowcaseStage: React.FC<FeaturedShowcaseStageProps> = ({
 
         if (!isTabletOrDesktop) {
           // On compact mobile viewports, keep full cards crystal-clear and zero-clipping
-          card.style.transform = 'translate3d(0, 0, 0) scale(1)';
-          if (scrim) scrim.style.opacity = '0';
+          if (card.dataset.stackProg !== 'reset') {
+            card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            if (scrim) scrim.style.opacity = '0';
+            card.dataset.stackProg = 'reset';
+          }
           continue;
         }
 
         const nextCard = refs[i + 1];
         if (!nextCard) {
-          card.style.transform = 'translate3d(0, 0, 0) scale(1)';
-          if (scrim) scrim.style.opacity = '0';
+          if (card.dataset.stackProg !== 'reset') {
+            card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            if (scrim) scrim.style.opacity = '0';
+            card.dataset.stackProg = 'reset';
+          }
           continue;
         }
 
         const currentRect = card.getBoundingClientRect();
+        // Skip DOM mutations for cards completely outside the active viewport band
+        if (currentRect.bottom < -140 || currentRect.top > vh + 140) {
+          continue;
+        }
+
         const nextRect = nextCard.getBoundingClientRect();
 
         // How closely the next card has risen over the active sticky card
         const overlapSpan = Math.max(220, currentRect.height * 0.72);
         const distance = nextRect.top - currentRect.top;
         const rawProgress = 1 - Math.max(0, Math.min(1, distance / overlapSpan));
+        const progressKey = rawProgress.toFixed(3);
+
+        if (card.dataset.stackProg === progressKey) {
+          continue;
+        }
+        card.dataset.stackProg = progressKey;
 
         const scale = 1 - rawProgress * 0.055;
         const translateY = -rawProgress * 8;
