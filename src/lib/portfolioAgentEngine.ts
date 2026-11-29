@@ -502,18 +502,18 @@ export function generateLocalPortfolioReply(
         case 'cv_overview':
           parts.push(
             lang === 'bn'
-              ? `**${JABER_CV_DATA.fullNameBn} (${JABER_CV_DATA.fullName})** একজন ভিডিও এডিটর, গ্রাফিক ডিজাইনার, ডিজিটাল মার্কেটার ও AI টুলস বিশেষজ্ঞ। তাঁর মোট **১.১ বছরের অভিজ্ঞতা** রয়েছে (আস-সুন্নাহ স্কিল ডেভেলপমেন্ট ইনস্টিটিউট ও আল মানার হোস্টেল), ২০২৫ সালে আলিম (GPA 4.14) সম্পন্ন করেছেন এবং বর্তমানে টঙ্গী, গাজীপুরে অবস্থান করছেন।`
+              ? `**${JABER_CV_DATA.fullNameBn} (${JABER_CV_DATA.fullName})** বর্তমানে **নগর টেক আইটি (Nugor Tech IT)**-তে **সিনিয়র ভিডিও এডিটর** হিসেবে কর্মরত এবং একজন গ্রাফিক ডিজাইনার, ডিজিটাল মার্কেটার ও AI টুলস বিশেষজ্ঞ। তিনি ২০২৫ সালে আলিম (ব্যাচ ২৫, GPA 4.14) সম্পন্ন করেছেন এবং বর্তমানে ফাজিল (অনার্স) রানিং।`
               : lang === 'ar'
-              ? `**${JABER_CV_DATA.fullName}** هو مونتير فيديو، مصمم جرافيك، ومسوق رقمي بخبرة إجمالية 1.1 سنة، حاصل على شهادة عليم (معدل 4.14/5) عام 2025، ويبحث عن فرصة عمل في المونتاج والتصميم.`
-              : `**${JABER_CV_DATA.fullName}** is a Video Editor, Graphic Designer, Digital Marketer, and AI Tools practitioner with **1.1 years of total experience**. He completed his Alim (HSC equivalent) in 2025 with GPA 4.14/5.00 and seeks an entry-level creative role applying Premiere Pro, After Effects, Photoshop, Illustrator, and AI workflows.`
+              ? `**${JABER_CV_DATA.fullName}** يعمل حالياً كـ **مونتير فيديو أول (Senior Video Editor)** في شركة **Nugor Tech IT** (دكا)، ومصمم جرافيك ومسوق رقمي.`
+              : `**${JABER_CV_DATA.fullName}** is currently working as a **Senior Video Editor** at **Nugor Tech IT** (Mohammadpur, Dhaka), alongside Graphic Design, Digital Marketing, and AI Tools expertise. He completed Alim (Batch 25) with GPA 4.14/5.00 and is currently studying Fazil (Honours).`
           );
           break;
 
         case 'why_hire':
           parts.push(
             lang === 'bn'
-              ? `**কেন জাবেরকে হায়ার করবেন?**\n• **অল-ইন-ওয়ান ক্রিয়েটিভ স্কিল:** একসাথে ভিডিও এডিটিং (Premiere Pro, After Effects), গ্রাফিক ডিজাইন (Photoshop, Illustrator, Canva), Meta মার্কেটিং এবং AI ওয়ার্কফ্লো পারেন—তাই টিমের আলাদা কাজের খরচ ও সময় বাঁচে।\n• **বাস্তব অফিস ও দায়িত্বশীলতার প্রমাণ:** আল মানার হোস্টেলে ১০ মাস দৈনিক হিসাব ও ডকুমেন্টেশন সামলানোর পাশাপাশি আস-সুন্নাহ ইনস্টিটিউট থেকে প্র্যাকটিক্যাল প্রোডাকশন ট্রেনিং সম্পন্ন করেছেন।\n• **ওয়েবসাইটেই কাজের প্রমাণ:** বর্তমানে সাইটে **${videoCount}টি ভিডিও এডিট** এবং **${graphicProjects.length}টি গ্রাফিক ডিজাইন প্রজেক্ট গ্রুপ** লাইভ রয়েছে।`
-              : `**Why Work With Jaber?**\n• **Multi-Disciplinary Production:** Combines Video Editing (Premiere Pro, After Effects), Graphic Design (Photoshop, Illustrator), Meta Marketing, and modern AI tools in one streamlined workflow.\n• **Verified Discipline & Operations:** Backed by 10 months of financial/office management at Al Manar Hostel plus practical production training at As-Sunnah Skill Development Institute.\n• **Live Portfolio Proof:** Showcasing **${videoCount} video edits** and **${graphicProjects.length} graphic design groups** directly on this website.`
+              ? `**কেন জাবেরকে বেছে নেবেন?**\n• **এজেন্সি-লেভেল সিনিয়র ভিডিও এডিটিং:** বর্তমানে **নগর টেক আইটি (Nugor Tech IT)**-তে সিনিয়র ভিডিও এডিটর হিসেবে কমার্শিয়াল, রিলস ও মোশন গ্রাফিক্স পরিচালনা করছেন।\n• **অল-ইন-ওয়ান ক্রিয়েটিভ স্কিল:** একসাথে ভিডিও এডিটিং (Premiere Pro, After Effects), গ্রাফিক ডিজাইন (Photoshop, Illustrator, Canva), Meta মার্কেটিং এবং AI ওয়ার্কফ্লো পারেন।\n• **ওয়েবসাইটেই কাজের প্রমাণ:** বর্তমানে সাইটে **${videoCount}টি ভিডিও এডিট** এবং **${graphicProjects.length}টি গ্রাফিক ডিজাইন প্রজেক্ট গ্রুপ** লাইভ রয়েছে।`
+              : `**Why Work With Jaber?**\n• **Active Agency Experience:** Currently serving as **Senior Video Editor at Nugor Tech IT** (Mohammadpur, Dhaka), delivering client commercials, reels, and motion ads.\n• **Multi-Disciplinary Production:** Combines Video Editing (Premiere Pro, After Effects), Graphic Design (Photoshop, Illustrator), Meta Marketing, and modern AI tools in one streamlined workflow.\n• **Live Portfolio Proof:** Showcasing **${videoCount} video edits** and **${graphicProjects.length} graphic design groups** directly on this website.`
           );
           break;
 
@@ -546,20 +546,20 @@ export function generateLocalPortfolioReply(
         case 'experience':
           parts.push(
             lang === 'bn'
-              ? `**কাজের অভিজ্ঞতা (মোট: ১.১ বছর):**\n• **আস-সুন্নাহ স্কিল ডেভেলপমেন্ট ইনস্টিটিউট** (৩ মাস: ১৪ আগস্ট – ২০ নভেম্বর ২০২৬): ভিডিও এডিটিং (Premiere Pro, After Effects), গ্রাফিক ডিজাইন (Photoshop, Illustrator), Meta মার্কেটিং ও AI টুলস-সহ ব্যক্তিগত পোর্টফোলিও ওয়েবসাইট নির্মাণ।\n• **আল মানার হোস্টেল — তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী** (১০ মাস / ০.৯ বছর: ০৩ জানুয়ারি – ০৫ নভেম্বর ২০২৫): অফিস ম্যানেজমেন্ট, ডেটা এন্ট্রি, MS Office ও Google Workspace ব্যবহার করে শিক্ষার্থী রেকর্ড, হোস্টেল ফি সংগ্রহ ও দৈনিক আর্থিক হিসাব পরিচালনা।`
+              ? `**কাজের অভিজ্ঞতা:**\n• **নগর টেক আইটি (Nugor Tech IT — বর্তমান):** **সিনিয়র ভিডিও এডিটর** (মোহাম্মদপুর, ঢাকা | nugortechit.com) — ব্র্যান্ড কমার্শিয়াল, প্রমোশনাল রিলস, ২ডি মোশন গ্রাফিক্স এবং ক্লায়েন্ট ডিজিটাল মার্কেটিং অ্যাড ভিডিও তৈরি।\n• **আস-সুন্নাহ স্কিল ডেভেলপমেন্ট ইনস্টিটিউট** (৩ মাস: ১৪ আগস্ট – ২০ নভেম্বর ২০২৬): ভিডিও এডিটিং (Premiere Pro, After Effects), গ্রাফিক ডিজাইন (Photoshop, Illustrator), Meta মার্কেটিং ও AI টুলস।\n• **আল-মানার প্রাইভেট হোস্টেল — তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী** (১০ মাস / ০.৯ বছর: ০৩ জানুয়ারি – ০৫ নভেম্বর ২০২৫): ডেটা এন্ট্রি, অফিস ম্যানেজমেন্ট, MS Office ও Google Workspace ব্যবহার করে শিক্ষার্থী রেকর্ড, হোস্টেল ফি সংগ্রহ ও দৈনিক আর্থিক হিসাব পরিচালনা।`
               : lang === 'ar'
-              ? `**الخبرة العملية (الإجمالي: 1.1 سنة):**\n• معهد السنة لتطوير المهارات (3 أشهر، 2026): مونتاج فيديو، تصميم جرافيك، تسويق Meta وأدوات الذكاء الاصطناعي.\n• سكن المنار — مدرسة تامير الملة، تونجي (10 أشهر / 0.9 سنة، 2025): إدارة المكتب، إدخال البيانات، والإدارة المالية عبر MS Office و Google Workspace.`
-              : `**Work Experience (Total: 1.1 yrs):**\n• **As-Sunnah Skill Development Institute** (3 months, 14 Aug – 20 Nov 2026): Practical training & execution in Premiere Pro, After Effects, Photoshop, Illustrator, Meta Marketing, AI workflows, and building his personal portfolio.\n• **Al Manar Hostel — Ta'mirul Millat Kamil Madrasah, Tongi** (10 months / 0.9 yrs, 03 Jan – 05 Nov 2025): Office management, data entry, student records, hostel fee collection, and daily financial reporting using MS Office & Google Workspace.`
+              ? `**الخبرة العملية:**\n• **Nugor Tech IT (حالياً):** **مونتير فيديو أول (Senior Video Editor)** — وكالة تسويق رقمي وتقنية معلومات في دكا (nugortechit.com).\n• **معهد السنة لتطوير المهارات** (3 أشهر، 2026): مونتاج فيديو، تصميم جرافيك، تسويق Meta وأدوات الذكاء الاصطناعي.\n• **سكن المنار الخاص — مدرسة تامير الملة، تونجي** (10 أشهر / 0.9 سنة، 2025): إدخال البيانات، إدارة المكتب، والإدارة المالية عبر MS Office و Google Workspace.`
+              : `**Work Experience:**\n• **Nugor Tech IT (Present — Current Role):** **Senior Video Editor** (Mohammadpur, Dhaka | nugortechit.com — Digital Marketing & IT Service Agency) leading promotional videos, brand commercials, 2D motion graphics, and Meta/TikTok ad creatives.\n• **As-Sunnah Skill Development Institute** (3 months, 14 Aug – 20 Nov 2026): Practical training & execution in Premiere Pro, After Effects, Photoshop, Illustrator, Meta Marketing, AI workflows, and building his personal portfolio.\n• **Al-Manar Private Hostel — Ta'mirul Millat Kamil Madrasah, Tongi** (10 months / 0.9 yrs, 03 Jan – 05 Nov 2025): Data entry, office management, student records, hostel fee collection, and daily financial reporting using MS Office & Google Workspace.`
           );
           break;
 
         case 'education':
           parts.push(
             lang === 'bn'
-              ? `**শিক্ষাগত যোগ্যতা (মাদরাসা শিক্ষাবোর্ড):**\n• **আলিম (HSC সমমান — মানবিক/আর্টস):** তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী | ফলাফল: **GPA 4.14 (৫.০০-এর মধ্যে)** | পাসের বছর: **২০২৫**।\n• **দাখিল (SSC সমমান — মানবিক/আর্টস):** খিলবাইছা রহমানিয়া ফাজিল মাদরাসা, লক্ষ্মীপুর | ফলাফল: **GPA 3.94 (৫.০০-এর মধ্যে)** | পাসের বছর: **২০২৩**।`
+              ? `**শিক্ষাগত যোগ্যতা (মাদরাসা শিক্ষাবোর্ড):**\n• **আলিম — ব্যাচ ২৫ (HSC সমমান — মানবিক):** তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী | ফলাফল: **GPA 4.14 (৫.০০-এর মধ্যে)** | পাসের বছর: **২০২৫ (ব্যাচ ২৫)**।\n• **ফাজিল (অনার্স):** বর্তমানে **রানিং (অধ্যয়নরত)**।\n• **দাখিল (SSC সমমান — মানবিক):** খিলবাইছা রহমানিয়া ফাজিল মাদরাসা, লক্ষ্মীপুর | ফলাফল: **GPA 3.94 (৫.০০-এর মধ্যে)** | পাসের বছর: **২০২৩**।`
               : lang === 'ar'
-              ? `**المؤهل الأكاديمي:**\n• **عليم (ثانوية، تخصص آداب):** مدرسة تامير الملة، تونجي — المعدل: **4.14 من 5** (سنة التخرج: 2025).\n• **داخل (إعدادية، تخصص آداب):** مدرسة خيلبايسا الرحمانية، لاكشميبور — المعدل: **3.94 من 5** (سنة التخرج: 2023).`
-              : `**Academic Education:**\n• **Alim (HSC equiv. — Arts):** Ta'mirul Millat Kamil Madrasah, Tongi | Result: **GPA 4.14 / 5.00** | Passing Year: **2025**.\n• **Dakhil (SSC equiv. — Arts):** Khilbaisa Rahmania Fazil Madrasah, Lakshmipur | Result: **GPA 3.94 / 5.00** | Passing Year: **2023**.`
+              ? `**المؤهل الأكاديمي:**\n• **عليم — دفعة 25 (ثانوية، تخصص آداب):** مدرسة تامير الملة، تونجي — المعدل: **4.14 من 5** (2025).\n• **الفاضل (بكالوريوس مع مرتبة الشرف):** قيد الدراسة حالياً.\n• **داخل (إعدادية، تخصص آداب):** مدرسة خيلبايسا الرحمانية، لاكشميبور — المعدل: **3.94 من 5** (2023).`
+              : `**Academic Education:**\n• **Alim — Batch 25 (HSC equiv. — Arts):** Ta'mirul Millat Kamil Madrasah, Tongi | Result: **GPA 4.14 / 5.00** | Passing Year: **2025 (Batch 25)**.\n• **Fazil (Honours):** **Currently Running** (2026 – Present).\n• **Dakhil (SSC equiv. — Arts):** Khilbaisa Rahmania Fazil Madrasah, Lakshmipur | Result: **GPA 3.94 / 5.00** | Passing Year: **2023**.`
           );
           break;
 
@@ -584,8 +584,8 @@ export function generateLocalPortfolioReply(
         case 'video':
           parts.push(
             lang === 'bn'
-              ? `জাবের **Adobe Premiere Pro** ও **After Effects** ব্যবহার করে পেশাদার ভিডিও এডিটিং, কাটিং, ট্রানজিশন, টেক্সট অ্যানিমেশন, রিলস ও মোশন গ্রাফিক্স তৈরি করেন। আস-সুন্নাহ স্কিল ডেভেলপমেন্ট ইনস্টিটিউটে এ বিষয়ে তাঁর প্র্যাকটিক্যাল প্রশিক্ষণ ও অভিজ্ঞতা রয়েছে এবং ওয়েবসাইটে বর্তমানে **${videoCount}টি ভিডিও** যুক্ত আছে।`
-              : `Jaber edits reels, documentaries, and promotional videos in **Adobe Premiere Pro** and **After Effects** (cutting, transitions, text animation, motion graphics), backed by practical training at As-Sunnah Skill Development Institute and **${videoCount} published videos** in the portfolio.`
+              ? `জাবের বর্তমানে **নগর টেক আইটি (Nugor Tech IT)**-তে **সিনিয়র ভিডিও এডিটর** হিসেবে কাজ করছেন। তিনি **Adobe Premiere Pro** ও **After Effects** ব্যবহার করে পেশাদার ভিডিও এডিটিং, কমার্শিয়াল রিলস, টেক্সট অ্যানিমেশন ও মোশন গ্রাফিক্স তৈরি করেন এবং ওয়েবসাইটে বর্তমানে **${videoCount}টি ভিডিও** যুক্ত আছে।`
+              : `Jaber currently serves as **Senior Video Editor at Nugor Tech IT** (Dhaka), editing commercials, social reels, and promotional videos in **Adobe Premiere Pro** and **After Effects**, with **${videoCount} published videos** showcased directly in this portfolio.`
           );
           break;
 

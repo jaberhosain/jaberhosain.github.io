@@ -5,7 +5,7 @@ import { JABER_CV_DATA } from '../data/jaberCvData';
 import { resolveAssetUrl } from '../utils/assetUrl';
 import { Reveal3D } from './common/Reveal3D';
 import { StudioGlassIcon } from './common/StudioIcon';
-import { AsSunnahSkillInstituteLogo, TamirulMillatLogo } from './common/OrganizationLogos';
+import { AsSunnahSkillInstituteLogo, TamirulMillatLogo, NugorTechItLogo } from './common/OrganizationLogos';
 
 export const WorkExperienceCVSection: React.FC = () => {
   const { language } = usePortfolio();
@@ -64,21 +64,41 @@ export const WorkExperienceCVSection: React.FC = () => {
           </Reveal3D>
         </div>
 
-        {/* 2-Column Practical Work Experience Grid */}
+        {/* Practical Work Experience Grid (Current Role Spotlight + Previous Experience) */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-14">
           {JABER_CV_DATA.experiences.map((exp, idx) => {
+            const isNugorTech = exp.organization.toLowerCase().includes('nugor');
             const isAsSunnah = exp.organization.toLowerCase().includes('sunnah');
             const isTamirul = exp.organization.toLowerCase().includes('millat');
+            const isCurrent = 'isCurrent' in exp && Boolean(exp.isCurrent);
+            const website = 'website' in exp ? exp.website : undefined;
+            const location = 'location' in exp ? (isBn ? exp.locationBn : exp.location) : undefined;
+
             return (
-            <Reveal3D key={exp.organization} direction={idx % 2 === 0 ? 'left' : 'right'} delay={idx * 90}>
-              <div className="h-full p-7 rounded-[24px] glass-showcase-card flex flex-col justify-between group">
+            <Reveal3D
+              key={exp.organization}
+              direction={isCurrent ? 'up' : idx % 2 === 0 ? 'left' : 'right'}
+              delay={idx * 90}
+              className={isCurrent ? 'lg:col-span-2' : ''}
+            >
+              <div className={`h-full p-7 rounded-[24px] glass-showcase-card flex flex-col justify-between group ${
+                isNugorTech
+                  ? 'glow-card-nugor'
+                  : isAsSunnah
+                  ? 'glow-card-assunnah'
+                  : isTamirul
+                  ? 'glow-card-tamirul'
+                  : ''
+              }`}>
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-4 border-b border-white/[0.08]">
-                    <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                      {isAsSunnah ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-4 border-b border-white/[0.08]">
+                    <div className="flex flex-wrap items-center gap-3">
+                      {isNugorTech ? (
+                        <NugorTechItLogo variant="compact" />
+                      ) : isAsSunnah ? (
                         <AsSunnahSkillInstituteLogo variant="compact" />
                       ) : isTamirul ? (
-                        <TamirulMillatLogo className="w-8 h-8 rounded-lg shrink-0" />
+                        <TamirulMillatLogo variant="compact" />
                       ) : (
                         <StudioGlassIcon size="sm">
                           <Briefcase className="w-4 h-4" strokeWidth={1.35} />
@@ -87,17 +107,41 @@ export const WorkExperienceCVSection: React.FC = () => {
                       <span className="text-xs text-[#EAE5DC] font-medium">
                         {isBn ? exp.durationBn : exp.duration}
                       </span>
+                      {isCurrent && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-orange-300 bg-orange-950/50 border border-orange-500/40 shadow-[0_0_14px_-2px_rgba(255,115,29,0.55)]">
+                          {isBn ? 'বর্তমানে কর্মরত' : isAr ? 'حالياً' : 'Currently Working'}
+                        </span>
+                      )}
                     </div>
+                    {website && (
+                      <a
+                        href={website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E4583B] hover:underline"
+                      >
+                        <span>nugortechit.com</span>
+                        <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </a>
+                    )}
                   </div>
 
-                  <h3 className="text-lg sm:text-xl font-semibold text-[#F4F0E8] mb-1">
-                    {isBn ? exp.organizationBn : exp.organization}
-                  </h3>
-                  <p className="text-xs text-[#DDD1BE] mb-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+                    <h3 className="text-lg sm:text-xl font-semibold text-[#F4F0E8]">
+                      {isBn ? exp.organizationBn : exp.organization}
+                    </h3>
+                    {location && (
+                      <span className="inline-flex items-center gap-1 text-xs text-[#9A958C]">
+                        <MapPin className="w-3.5 h-3.5 text-[#E4583B]" strokeWidth={1.5} />
+                        <span>{location}</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm font-medium text-[#DDD1BE] mb-5">
                     {isBn ? exp.roleBn : exp.role}
                   </p>
 
-                  <ul className="space-y-2.5 mb-6">
+                  <ul className={`mb-6 ${isCurrent ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : 'space-y-2.5'}`}>
                     {(isBn ? exp.dutiesBn : exp.duties).map((duty, dIdx) => (
                       <li key={dIdx} className="flex items-start space-x-2.5 rtl:space-x-reverse text-xs sm:text-sm text-[#A7A298] leading-relaxed">
                         <CheckCircle2 className="w-4 h-4 text-[#EAE5DC] shrink-0 mt-0.5" strokeWidth={1.35} />

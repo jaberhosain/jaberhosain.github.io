@@ -1,13 +1,18 @@
 import React from 'react';
-import { Sparkles, Share2, Monitor, Cpu } from 'lucide-react';
+import { Sparkles, Share2, Monitor, Cpu, Film } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
-import { AsSunnahSkillInstituteLogo } from './OrganizationLogos';
+import {
+  AsSunnahSkillInstituteLogo,
+  NugorTechItLogo,
+  TamirulMillatLogo
+} from './OrganizationLogos';
 
 interface ToolMarqueeItem {
   id: string;
   label: string;
   sublabel: string;
   icon: React.ReactNode;
+  glowClass?: string;
 }
 
 /**
@@ -99,10 +104,36 @@ export const StudioSkillMarquee3D: React.FC = () => {
       )
     },
     {
+      id: 'reels-production',
+      label: language === 'bn' ? 'রিলস ও শর্টস' : 'Reels & Shorts',
+      sublabel: language === 'bn' ? '৯:১৬ হাই-রিটেনশন' : '9:16 High-Retention',
+      glowClass: 'glow-card-reel',
+      icon: (
+        <span className="w-8 h-8 rounded-lg bg-[#2B1210] border border-[#E4583B]/60 text-[#FF7A59] flex items-center justify-center shadow-[0_0_16px_-2px_rgba(228,88,59,0.65)]">
+          <Film className="w-4 h-4" strokeWidth={1.75} />
+        </span>
+      )
+    },
+    {
+      id: 'nugor-tech-it',
+      label: 'Nugor Tech IT',
+      sublabel: language === 'bn' ? 'সিনিয়র ভিডিও এডিটর' : 'Senior Video Editor',
+      glowClass: 'glow-card-nugor',
+      icon: <NugorTechItLogo variant="compact" />
+    },
+    {
       id: 'assunnah-skill',
       label: 'As-Sunnah Skill Dev.',
       sublabel: language === 'bn' ? 'প্র্যাকটিক্যাল ট্রেনিং' : 'Certified Institute',
+      glowClass: 'glow-card-assunnah',
       icon: <AsSunnahSkillInstituteLogo variant="compact" />
+    },
+    {
+      id: 'tamirul-millat',
+      label: language === 'bn' ? "তা'মীরুল মিল্লাত" : "Ta'mirul Millat",
+      sublabel: language === 'bn' ? 'আলিম ২৫ · ফাজিল (অনার্স)' : 'Alim 25 · Fazil (Hons)',
+      glowClass: 'glow-card-tamirul',
+      icon: <TamirulMillatLogo variant="compact" />
     }
   ];
 
@@ -128,7 +159,9 @@ export const StudioSkillMarquee3D: React.FC = () => {
               {items.map((item, idx) => (
                 <div
                   key={`${dup}-${item.id}`}
-                  className="animate-float-3d editorial-card-surface group inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl transition-transform duration-300 hover:-translate-y-1 shrink-0"
+                  className={`animate-float-3d editorial-card-surface group inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl transition-transform duration-300 hover:-translate-y-1 shrink-0 ${
+                    item.glowClass || ''
+                  }`}
                   style={{
                     animationDelay: `${(idx % 5) * 0.45}s`
                   }}

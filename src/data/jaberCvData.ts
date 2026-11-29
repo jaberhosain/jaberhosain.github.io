@@ -7,8 +7,8 @@ export const JABER_CV_DATA = {
   pdfPath: '/assets/aistudio/Md_Jaber_Hosain_CV_v5_84df87b0.pdf',
   fullName: 'Md. Jaber Hosain',
   fullNameBn: 'মোঃ জাবের হোসাইন',
-  headline: 'Video Editor | Graphic Designer | Digital Marketer | AI Tools',
-  headlineBn: 'ভিডিও এডিটর | গ্রাফিক ডিজাইনার | ডিজিটাল মার্কেটার | এআই টুলস',
+  headline: 'Senior Video Editor | Graphic Designer | Digital Marketer | AI Tools',
+  headlineBn: 'সিনিয়র ভিডিও এডিটর | গ্রাফিক ডিজাইনার | ডিজিটাল মার্কেটার | এআই টুলস',
   contact: {
     currentAddress: "Ta'mirul Millat Kamil Madrasah, Tongi, Gazipur",
     currentAddressBn: "তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী, গাজীপুর",
@@ -21,11 +21,42 @@ export const JABER_CV_DATA = {
     portfolioUrl: 'https://jaberhosain.github.io/'
   },
   careerObjective:
-    "To secure an entry-level position as a Video Editor or Graphic Designer in a reputable organization, applying skills in Adobe Premiere Pro, After Effects, Photoshop, and Illustrator to create high-quality visual content and support branding and marketing goals, alongside practical experience in data entry, office management, Microsoft Office, and AI tools.",
+    "Currently serving as a Senior Video Editor at Nugor Tech IT (Digital Marketing & IT Agency, Mohammadpur, Dhaka), crafting high-retention commercials, promotional reels, motion graphics, and brand visuals using Adobe Premiere Pro, After Effects, Photoshop, Illustrator, and modern AI workflows.",
   careerObjectiveBn:
-    'একটি স্বনামধন্য প্রতিষ্ঠানে ভিডিও এডিটর বা গ্রাফিক ডিজাইনার হিসেবে এন্ট্রি-লেভেল পদে কাজ করা, যেখানে Adobe Premiere Pro, After Effects, Photoshop এবং Illustrator ব্যবহার করে মানসম্মত ভিজ্যুয়াল কন্টেন্ট তৈরি ও ব্র্যান্ডিং/মার্কেটিং লক্ষ্য পূরণে অবদান রাখা যায়; পাশাপাশি ডেটা এন্ট্রি, অফিস ম্যানেজমেন্ট, মাইক্রোসফট অফিস ও এআই টুলসের বাস্তব অভিজ্ঞতা কাজে লাগানো।',
-  totalExperience: '1.1 years',
+    'বর্তমানে নগর টেক আইটি (Nugor Tech IT — ডিজিটাল মার্কেটিং ও আইটি এজেন্সি, মোহাম্মদপুর, ঢাকা)-তে সিনিয়র ভিডিও এডিটর হিসেবে কর্মরত। Adobe Premiere Pro, After Effects, Photoshop, Illustrator এবং আধুনিক AI ওয়ার্কফ্লো ব্যবহার করে ব্র্যান্ড কমার্শিয়াল, প্রমোশনাল রিলস, মোশন গ্রাফিক্স ও ভিজ্যুয়াল কন্টেন্ট তৈরিতে নিয়োজিত।',
+  totalExperience: '1.5+ years',
   experiences: [
+    {
+      organization: 'Nugor Tech IT',
+      organizationBn: 'নগর টেক আইটি (Nugor Tech IT)',
+      website: 'https://nugortechit.com/',
+      location: 'Mohammadia Housing Ltd, Mohammadpur, Dhaka',
+      locationBn: 'মোহাম্মদীয়া হাউজিং লিমিটেড, মোহাম্মদপুর, ঢাকা',
+      isCurrent: true,
+      role: 'Senior Video Editor (Current)',
+      roleBn: 'সিনিয়র ভিডিও এডিটর (বর্তমান)',
+      duration: 'Present · Current Role',
+      durationBn: 'বর্তমান · সিনিয়র ভিডিও এডিটর',
+      expertise: [
+        'Senior Video Editing',
+        'Brand Commercials & Reels',
+        '2D Motion Graphics',
+        'Meta & TikTok Ad Creatives',
+        'Premiere Pro & After Effects'
+      ],
+      duties: [
+        'Leading video post-production and editing high-retention promotional videos, brand commercials, and social media reels at Nugor Tech IT ("Different Creative Think").',
+        'Creating performance-driven video ad creatives for client Digital Marketing, Meta, and TikTok campaigns across local and international brands.',
+        'Designing motion graphics, kinetic typography, transitions, color grading, and sound design in Adobe Premiere Pro & After Effects.',
+        'Collaborating closely with digital marketing, UI/UX, and graphic design teams to deliver cohesive visual storytelling on strict agency timelines.'
+      ],
+      dutiesBn: [
+        'নগর টেক আইটি ("Different Creative Think")-তে সিনিয়র ভিডিও এডিটর হিসেবে প্রমোশনাল ভিডিও, ব্র্যান্ড কমার্শিয়াল ও হাই-রিটেনশন সোশ্যাল মিডিয়া রিলস এডিটিং পরিচালনা।',
+        'ক্লায়েন্টদের ডিজিটাল মার্কেটিং, মেটা (Facebook/Instagram) ও টিকটক অ্যাড ক্যাম্পেইনের জন্য কার্যকর ভিডিও অ্যাড ক্রিয়েটিভ তৈরি।',
+        'Adobe Premiere Pro ও After Effects ব্যবহার করে মোশন গ্রাফিক্স, কাইনেটিক টাইপোগ্রাফি, কালার গ্রেডিং ও সাউন্ড ডিজাইন সম্পন্ন করা।',
+        'ডিজিটাল মার্কেটিং ও গ্রাফিক ডিজাইন টিমের সাথে সমন্বয় করে নির্ধারিত ডেডলাইনের মধ্যে মানসম্মত এজেন্সি-গ্রেড ভিডিও ডেলিভারি নিশ্চিত করা।'
+      ]
+    },
     {
       organization: 'As-Sunnah Skill Development Institute',
       organizationBn: 'আস-সুন্নাহ স্কিল ডেভেলপমেন্ট ইনস্টিটিউট',
@@ -55,46 +86,57 @@ export const JABER_CV_DATA = {
       ]
     },
     {
-      organization: "Al Manar Hostel - Ta'mirul Millat Kamil Madrasah, Tongi",
-      organizationBn: "আল মানার হোস্টেল - তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী",
-      role: 'Office Management & Financial Administration',
-      roleBn: 'অফিস ম্যানেজমেন্ট, ডেটা এন্ট্রি ও আর্থিক হিসাব পরিচালনা',
+      organization: "Al-Manar Private Hostel — Ta'mirul Millat Kamil Madrasah, Tongi",
+      organizationBn: "আল-মানার প্রাইভেট হোস্টেল — তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী",
+      role: 'Data Entry, Office Management & Financial Administration (Alim Batch 25)',
+      roleBn: 'ডেটা এন্ট্রি, অফিস ম্যানেজমেন্ট ও আর্থিক হিসাব পরিচালনা (আলিম ২৫ ব্যাচ)',
       duration: '10 months / 0.9 yrs (03 Jan, 2025 – 05 Nov, 2025)',
       durationBn: '১০ মাস / ০.৯ বছর (০৩ জানুয়ারি ২০২৫ – ০৫ নভেম্বর ২০২৫)',
       expertise: [
         'Data Entry (0.9 yrs)',
-        'Office Management (0.9 yrs)',
+        'Al-Manar Private Hostel Management',
         'Microsoft Office (0.9 yrs)',
         'Google Workspace (0.9 yrs)',
-        'Financial Management (0.9 yrs)'
+        'Financial Accounts (0.9 yrs)'
       ],
       duties: [
-        'Managed day-to-day office activities and maintained student records and related documents.',
+        'Handled daily Data Entry, student records, hostel registers, and official documentation at Al-Manar Private Hostel.',
         'Prepared and circulated office notices and maintained regular reports and accounts.',
         'Collected hostel rent and other fees and kept records of daily financial transactions.',
         'Assisted in maintaining discipline and managing students’ daily routines, including prayer schedules and reminders.',
-        'Handled various administrative tasks and supported the smooth operation of the hostel.'
+        'Completed Alim (Batch 25) from Ta’mirul Millat Kamil Madrasah while supporting smooth hostel administration.'
       ],
       dutiesBn: [
-        'দৈনন্দিন অফিস কার্যক্রম পরিচালনা এবং শিক্ষার্থীদের রেকর্ড ও নথিপত্র সংরক্ষণ।',
+        'আল-মানার প্রাইভেট হোস্টেলের দৈনন্দিন ডেটা এন্ট্রি, শিক্ষার্থীদের রেকর্ড ও নথিপত্র সংরক্ষণ।',
         'অফিস নোটিশ তৈরি ও প্রচার এবং নিয়মিত রিপোর্ট ও হিসাব সংরক্ষণ।',
         'হোস্টেল ভাড়া ও অন্যান্য ফি সংগ্রহ এবং দৈনিক আর্থিক লেনদেনের হিসাব রাখা।',
         'শৃঙ্খলা রক্ষা ও নামাজের সময়সূচিসহ শিক্ষার্থীদের দৈনন্দিন রুটিন পরিচালনায় সহায়তা।',
-        'বিভিন্ন প্রশাসনিক কাজ সম্পন্ন করে হোস্টেলের সুষ্ঠু পরিচালনায় সহায়তা।'
+        "তা'মীরুল মিল্লাত কামিল মাদরাসা থেকে আলিম (২৫ ব্যাচ) সম্পন্ন করার পাশাপাশি হোস্টেলের প্রশাসনিক কার্যক্রম পরিচালনা।"
       ]
     }
   ],
   education: [
     {
-      exam: 'Alim (Madrasah — HSC Equivalent)',
-      examBn: 'আলিম (মাদরাসা — এইচএসসি সমমান)',
+      exam: 'Alim — Batch 25 (Madrasah — HSC Equivalent)',
+      examBn: 'আলিম — ব্যাচ ২৫ (মাদরাসা — এইচএসসি সমমান)',
       major: 'Arts / Humanities',
       majorBn: 'মানবিক / আর্টস',
       institute: "Ta'mirul Millat Kamil Madrasah, Tongi",
       instituteBn: "তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী",
       result: 'GPA 4.14 out of 5.00',
-      passingYear: '2025',
+      passingYear: '2025 (Batch 25)',
       duration: '2 Years'
+    },
+    {
+      exam: 'Fazil (Honours) — Currently Running',
+      examBn: 'ফাজিল (অনার্স) — বর্তমানে রানিং',
+      major: 'Islamic Studies / Honours',
+      majorBn: 'ফাজিল অনার্স',
+      institute: 'Islamic Arabic University / Madrasah System',
+      instituteBn: 'ইসলামি আরবি বিশ্ববিদ্যালয় / মাদরাসা শিক্ষা ব্যবস্থা',
+      result: 'Currently Studying (Running)',
+      passingYear: '2026 - Present',
+      duration: 'Running'
     },
     {
       exam: 'Dakhil (Madrasah — SSC Equivalent)',
@@ -237,7 +279,7 @@ export const JABER_CV_DATA = {
  */
 export const JABER_CV_SYSTEM_DOCUMENT = `
 === OFFICIAL CV OF MD. JABER HOSAIN (মোঃ জাবের হোসাইন) ===
-Headline: Video Editor | Graphic Designer | Digital Marketer | AI Tools
+Headline: Senior Video Editor (Nugor Tech IT) | Graphic Designer | Digital Marketer | AI Tools
 Portfolio Website: https://jaberhosain.github.io/
 
 [CONTACT & ADDRESS]
@@ -249,21 +291,27 @@ Portfolio Website: https://jaberhosain.github.io/
 - LinkedIn: https://www.linkedin.com/in/jaberhosainbd
 
 [CAREER OBJECTIVE]
-To secure an entry-level position as a Video Editor or Graphic Designer in a reputable organization, applying skills in Adobe Premiere Pro, After Effects, Photoshop, and Illustrator for high-quality visual content and branding/marketing goals. Also experienced in data entry, office management, Microsoft Office, and AI tools.
+Currently working as a Senior Video Editor at Nugor Tech IT (Mohammadpur, Dhaka), applying expertise in Adobe Premiere Pro, After Effects, Photoshop, and Illustrator for high-impact agency commercials, promotional reels, motion graphics, and digital marketing visuals.
 
-[WORK EXPERIENCE — Total Experience: 1.1 Years]
-1. As-Sunnah Skill Development Institute — Video Editing & Graphic Design (Practical Training)
+[WORK EXPERIENCE — Total Experience: 1.5+ Years]
+1. Nugor Tech IT (https://nugortechit.com/ — "Different Creative Think") — Senior Video Editor (Current)
+   - Location: Mohammadia Housing Ltd, Mohammadpur, Dhaka, Bangladesh (Digital Marketing & IT Service Agency)
+   - Duration: Present (Current Role)
+   - Areas of Expertise: Senior Video Editing, Brand Commercials & Reels, 2D Motion Graphics, Meta & TikTok Ad Creatives, Premiere Pro & After Effects
+   - Responsibilities: Leads video post-production, edits promotional videos, reels, and performance ad creatives for agency clients; executes motion graphics, color grading, sound design, and collaborates with digital marketing & design teams.
+2. As-Sunnah Skill Development Institute — Video Editing & Graphic Design (Practical Training)
    - Duration: 3 months (14 Aug, 2026 – 20 Nov, 2026)
    - Areas of Expertise: Video Editing (3 months), Graphic Design (3 months), Meta Marketing (3 months), AI Tools (3 months)
    - Responsibilities: Edited videos in Adobe Premiere Pro & After Effects (cutting, transitions, text animation, motion graphics); designed social media creatives, banners, promotional materials in Photoshop & Illustrator; prepared Facebook page content and ad creatives; used AI tools for design, scripting, and video workflows; built personal portfolio website.
-2. Al Manar Hostel - Ta'mirul Millat Kamil Madrasah, Tongi
+3. Al-Manar Private Hostel — Ta'mirul Millat Kamil Madrasah, Tongi
    - Duration: 10 months / 0.9 yrs (03 Jan, 2025 – 05 Nov, 2025)
    - Areas of Expertise: Data Entry (0.9 yrs), Office Management (0.9 yrs), Microsoft Office (0.9 yrs), Google Workspace (0.9 yrs), Financial Management (0.9 yrs)
-   - Responsibilities: Day-to-day office management & student records; office notices & regular reports/accounts; collected hostel rent & fees and kept daily financial transaction records; assisted with discipline and student routines including prayer schedules and reminders; general administrative support.
+   - Responsibilities: Day-to-day office management, data entry & student records; office notices & regular reports/accounts; collected hostel rent & fees and kept daily financial transaction records; assisted with discipline and student routines including prayer schedules and reminders; general administrative support.
 
 [ACADEMIC / EDUCATION]
-1. Alim (Madrasah, HSC Equivalent) | Major: Arts | Institute: Ta'mirul Millat Kamil Madrasah, Tongi | Result: GPA 4.14 out of 5 | Passing Year: 2025 | Duration: 2 years.
-2. Dakhil (Madrasah, SSC Equivalent) | Major: Arts | Institute: Khilbaisa Rahmania Fazil Madrasah, Lakshmipur | Result: GPA 3.94 out of 5 | Passing Year: 2023 | Duration: 2 years.
+1. Alim — Batch 25 (Madrasah, HSC Equivalent) | Major: Arts | Institute: Ta'mirul Millat Kamil Madrasah, Tongi | Result: GPA 4.14 out of 5 | Passing Year: 2025 (Batch 25) | Duration: 2 years.
+2. Fazil (Honours) — Running (Undergraduate Degree) | Institute: Ta'mirul Millat Kamil Madrasah, Tongi | Status: Currently Running (2026 - Present).
+3. Dakhil (Madrasah, SSC Equivalent) | Major: Arts | Institute: Khilbaisa Rahmania Fazil Madrasah, Lakshmipur | Result: GPA 3.94 out of 5 | Passing Year: 2023 | Duration: 2 years.
 
 [TRAINING & CERTIFICATIONS]
 1. Small Business Management Course — As-Sunnah Skill Development Institute (Satarkul, Dhaka, Bangladesh), 14 Aug, 2026 – 20 Nov, 2026 (3 Months).

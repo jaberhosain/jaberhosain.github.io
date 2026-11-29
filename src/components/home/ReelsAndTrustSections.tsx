@@ -25,7 +25,8 @@ import { RevealContactPill } from '../common/RevealContactPill';
 import {
   AsSunnahFoundationLogo,
   AsSunnahSkillInstituteLogo,
-  TamirulMillatLogo
+  TamirulMillatLogo,
+  NugorTechItLogo
 } from '../common/OrganizationLogos';
 
 interface ReelsAndTrustSectionsProps {
@@ -197,7 +198,7 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                         onOpenVideo?.(vid);
                       }
                     }}
-                    className="animate-frame-slide group relative aspect-[9/16] rounded-[18px] sm:rounded-[24px] overflow-hidden bg-[#0E1015] border border-black/10 dark:border-white/10 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.3)] active:scale-[0.98] transition-transform cursor-pointer"
+                    className="animate-frame-slide glow-card-reel group relative aspect-[9/16] rounded-[18px] sm:rounded-[24px] overflow-hidden bg-[#0E1015] border active:scale-[0.98] transition-all duration-300 cursor-pointer"
                   >
                     <img
                       src={resolveAssetUrl(
@@ -212,13 +213,13 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
 
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="w-12 h-12 rounded-full bg-white/95 group-hover:bg-[#E4583B] text-[#14161A] group-hover:text-white flex items-center justify-center shadow-xl transition-all duration-300 group-hover:scale-110">
+                      <span className="w-12 h-12 rounded-full bg-white/95 group-hover:bg-[#E4583B] text-[#14161A] group-hover:text-white flex items-center justify-center shadow-[0_0_24px_rgba(228,88,59,0.55)] transition-all duration-300 group-hover:scale-110">
                         <Play className="w-4 h-4 fill-current translate-x-0.5" />
                       </span>
                     </div>
 
                     <div className="absolute bottom-3 left-3 right-3 text-white">
-                      <span className="inline-block text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-black/55 border border-white/15 mb-1">
+                      <span className="inline-block text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-black/60 border border-[#E4583B]/45 shadow-[0_0_12px_-2px_rgba(228,88,59,0.65)] mb-1">
                         9:16 REEL
                       </span>
                       <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">
@@ -561,40 +562,64 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-                <div className="p-5 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4">
-                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                    <AsSunnahFoundationLogo variant="card" />
-                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A958C]">
-                      01 · Foundation
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {/* Top Row — 01: Nugor Tech IT (Current Role) */}
+                <div className="glow-card-nugor p-5 sm:p-6 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4 relative overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="glow-ambient-halo pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br from-orange-500/28 via-sky-500/18 to-transparent blur-2xl"
+                  />
+                  <div className="relative flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+                    <NugorTechItLogo variant="card" />
+                    <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-orange-400 font-semibold">
+                      01 · {language === 'bn' ? 'বর্তমান পদ' : 'Current Role'}
                     </span>
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="text-sm sm:text-base font-bold text-[#F4F0E8] leading-snug">
-                      {language === 'bn' ? 'আস-সুন্নাহ ফাউন্ডেশন' : 'As-Sunnah Foundation'}
-                    </h4>
-                    <p className="text-[11px] sm:text-xs text-[#9A958C] mt-1.5 leading-relaxed">
+                  <div className="relative min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-base sm:text-lg font-bold text-[#F4F0E8] leading-snug">
+                        {language === 'bn' ? 'নগর টেক আইটি (Nugor Tech IT)' : 'Nugor Tech IT'}
+                      </h4>
+                      <a
+                        href="https://nugortechit.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Visit nugortechit.com"
+                        className="text-[#E4583B] hover:opacity-80 transition-opacity shrink-0"
+                      >
+                        <ArrowUpRight className="w-4 h-4" />
+                      </a>
+                    </div>
+                    <p className="text-xs font-semibold text-[#E4583B] mt-1">
+                      {language === 'bn' ? 'সিনিয়র ভিডিও এডিটর (বর্তমান)' : 'Senior Video Editor (Present)'}
+                    </p>
+                    <p className="text-xs sm:text-[13px] text-[#9A958C] mt-1.5 leading-relaxed">
                       {language === 'bn'
-                        ? 'দক্ষতা উন্নয়ন ও নৈতিক কমিউনিটি উদ্যোগের মূল ফাউন্ডেশন (আফতাবনগর, ঢাকা)।'
-                        : 'Skill development & community empowerment umbrella (Aftabnagar, Dhaka-1212).'}
+                        ? 'ডিজিটাল মার্কেটিং, ক্রিয়েটিভ ডিজাইন ও আইটি এজেন্সি (মোহাম্মদপুর, ঢাকা) — "Different Creative Think"।'
+                        : 'Digital Marketing, Creative Design & IT Service Agency (Mohammadpur, Dhaka) — "Different Creative Think".'}
                     </p>
                   </div>
                 </div>
 
-                <div className="p-5 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4">
-                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                {/* Top Row — 02: As-Sunnah Skill Development Institute */}
+                <div className="glow-card-assunnah p-5 sm:p-6 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4 relative overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="glow-ambient-halo pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br from-emerald-400/28 via-teal-400/18 to-transparent blur-2xl"
+                  />
+                  <div className="relative flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
                     <AsSunnahSkillInstituteLogo variant="card" />
-                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A958C]">
-                      02 · Institute
+                    <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-emerald-400 font-semibold">
+                      02 · {language === 'bn' ? 'স্কিল ইনস্টিটিউট' : 'Skill Institute'}
                     </span>
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="text-sm sm:text-base font-bold text-[#F4F0E8] leading-snug">
+                  <div className="relative min-w-0">
+                    <h4 className="text-base sm:text-lg font-bold text-[#F4F0E8] leading-snug">
                       {language === 'bn'
                         ? 'আস-সুন্নাহ স্কিল ডেভেলপমেন্ট ইনস্টিটিউট'
                         : 'As-Sunnah Skill Development Institute'}
                     </h4>
-                    <p className="text-[11px] sm:text-xs text-[#9A958C] mt-1.5 leading-relaxed">
+                    <p className="text-xs sm:text-[13px] text-[#9A958C] mt-1.5 leading-relaxed">
                       {language === 'bn'
                         ? 'ভিডিও এডিটিং, গ্রাফিক ডিজাইন, মেটা মার্কেটিং ও AI টুলস প্র্যাকটিক্যাল ট্রেনিং (সাতারকুল, ঢাকা)।'
                         : 'Practical Training in Video Editing, Graphic Design, Meta Marketing & AI Tools (Satarkul, Dhaka).'}
@@ -602,23 +627,48 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                   </div>
                 </div>
 
-                <div className="p-5 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4">
-                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                    <TamirulMillatLogo className="w-14 h-14 shrink-0" />
-                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9A958C]">
-                      03 · Education
+                {/* Bottom Row — 03: As-Sunnah Foundation */}
+                <div className="p-5 sm:p-6 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4 relative overflow-hidden">
+                  <div className="relative flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+                    <AsSunnahFoundationLogo variant="card" />
+                    <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-[#9A958C] font-semibold">
+                      03 · {language === 'bn' ? 'ফাউন্ডেশন' : 'Foundation'}
                     </span>
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="text-sm sm:text-base font-bold text-[#F4F0E8] leading-snug">
+                  <div className="relative min-w-0">
+                    <h4 className="text-base sm:text-lg font-bold text-[#F4F0E8] leading-snug">
+                      {language === 'bn' ? 'আস-সুন্নাহ ফাউন্ডেশন' : 'As-Sunnah Foundation'}
+                    </h4>
+                    <p className="text-xs sm:text-[13px] text-[#9A958C] mt-1.5 leading-relaxed">
+                      {language === 'bn'
+                        ? 'দক্ষতা উন্নয়ন ও নৈতিক কমিউনিটি উদ্যোগের মূল ফাউন্ডেশন (আফতাবনগর, ঢাকা)।'
+                        : 'Skill development & community empowerment umbrella (Aftabnagar, Dhaka-1212).'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Bottom Row — 04: Ta'mirul Millat Kamil Madrasah */}
+                <div className="glow-card-tamirul p-5 sm:p-6 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4 relative overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="glow-ambient-halo pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br from-emerald-500/24 via-blue-500/18 to-transparent blur-2xl"
+                  />
+                  <div className="relative flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+                    <TamirulMillatLogo variant="card" />
+                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-emerald-400 font-semibold">
+                      04 · Alim 25 · Fazil (Hons)
+                    </span>
+                  </div>
+                  <div className="relative min-w-0">
+                    <h4 className="text-base sm:text-lg font-bold text-[#F4F0E8] leading-snug">
                       {language === 'bn'
                         ? "তা'মীরুল মিল্লাত কামিল মাদরাসা"
                         : "Ta'mirul Millat Kamil Madrasah"}
                     </h4>
-                    <p className="text-[11px] sm:text-xs text-[#9A958C] mt-1.5 leading-relaxed">
+                    <p className="text-xs sm:text-[13px] text-[#9A958C] mt-1.5 leading-relaxed">
                       {language === 'bn'
-                        ? 'আল মানার হোস্টেল অফিস ম্যানেজমেন্ট, ডেটা এন্ট্রি, হিসাব পরিচালনা ও আলিম শিক্ষা (টঙ্গী)।'
-                        : 'Al Manar Hostel Office Management, Financial Accounts & Alim Education (Tongi, Gazipur).'}
+                        ? 'আলিম (ব্যাচ ২৫) সম্পন্ন · আল-মানার প্রাইভেট হোস্টেলে ডেটা এন্ট্রি, অফিস ম্যানেজমেন্ট ও হিসাব পরিচালনার অভিজ্ঞতা · বর্তমানে ফাজিল (অনার্স) রানিং।'
+                        : 'Alim (Batch 25) Completed · Practical experience at Al-Manar Private Hostel in Data Entry, Office Management & Accounts · Currently Studying Fazil (Honours).'}
                     </p>
                   </div>
                 </div>

@@ -4,7 +4,11 @@ import { usePortfolio } from '../context/PortfolioContext';
 import { EditableElement } from './common/EditableElement';
 import { Reveal3D } from './common/Reveal3D';
 import { StudioGlassIcon } from './common/StudioIcon';
-import { AsSunnahFoundationLogo, AsSunnahSkillInstituteLogo } from './common/OrganizationLogos';
+import {
+  AsSunnahFoundationLogo,
+  AsSunnahSkillInstituteLogo,
+  TamirulMillatLogo
+} from './common/OrganizationLogos';
 
 export const Experience: React.FC = () => {
   const { portfolio, ui, loc } = usePortfolio();
@@ -41,16 +45,27 @@ export const Experience: React.FC = () => {
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {academicRecords?.map((record, recIdx) => (
+            {academicRecords?.map((record, recIdx) => {
+              const recordText = `${record.title?.en || ''} ${record.title?.bn || ''} ${record.description?.en || ''} ${record.description?.bn || ''}`.toLowerCase();
+              const isTamirulCard =
+                recordText.includes('millat') ||
+                recordText.includes('মিল্লাত') ||
+                recordText.includes('alim') ||
+                recordText.includes('আলিম');
+
+              return (
               <Reveal3D key={record.id} direction={recIdx % 2 === 0 ? 'left' : 'right'} delay={(recIdx % 2) * 90}>
                 <div className="h-full p-7 rounded-[22px] glass-showcase-card-muted flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between mb-3.5 text-xs text-[#9A958C]">
-                      <span className="font-medium text-[#EAE5DC] tabular-nums">
-                        {record.year}
-                      </span>
+                    <div className="flex items-center justify-between gap-3 mb-3.5 text-xs text-[#9A958C]">
+                      <div className="flex items-center gap-2.5">
+                        {isTamirulCard && <TamirulMillatLogo variant="compact" />}
+                        <span className="font-medium text-[#EAE5DC] tabular-nums">
+                          {record.year}
+                        </span>
+                      </div>
                       <span className={`font-medium px-2.5 py-0.5 rounded-full text-[11px] ${
-                        !/studying|present|ongoing/i.test(record.status?.en || '')
+                        !/studying|present|ongoing|running/i.test(record.status?.en || '')
                           ? 'status-badge-completed text-emerald-300 bg-emerald-950/40 border border-emerald-500/20'
                           : 'status-badge-studying text-amber-300 bg-amber-950/40 border border-amber-500/20'
                       }`}>
@@ -68,7 +83,8 @@ export const Experience: React.FC = () => {
                   </div>
                 </div>
               </Reveal3D>
-            ))}
+              );
+            })}
           </div>
         </div>
 

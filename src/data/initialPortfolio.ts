@@ -422,19 +422,34 @@ export const initialPortfolioData: PortfolioConfig = {
   ],
   academicRecords: [
     {
-      id: 'acad-1',
+      id: 'acad-3',
       title: {
-        en: 'Junior Dakhil Certificate (JDC)',
-        bn: 'জুনিয়র দাখিল সার্টিফিকেট (জেডিসি)',
-        ar: 'شهادة الداخيل المتوسطة (JDC)'
+        en: 'Alim — Batch 25 (HSC Equivalent, Arts)',
+        bn: 'আলিম — ব্যাচ ২৫ (এইচএসসি সমমান, মানবিক)',
+        ar: 'العالمية — دفعة 25 (معادل للثانوية العليا HSC)'
       },
-      year: '2020',
+      year: '2025 · Batch 25',
       description: {
-        en: 'Successfully completed the Junior Dakhil Certificate (JDC) examination — equivalent to Class 8 public examination in Bangladesh.',
-        bn: 'জুনিয়র দাখিল সার্টিফিকেট (জেডিসি) পরীক্ষা সফলভাবে সম্পন্ন করেছেন — যা বাংলাদেশে ৮ম শ্রেণির পাবলিক পরীক্ষার সমমান।',
-        ar: 'إتمام اختبار شهادة الداخيل المتوسطة بنجاح — المعادل لاختبار الصف الثامن العام في بنغلاديش.'
+        en: "Completed Alim (Batch 25) from Ta'mirul Millat Kamil Madrasah, Tongi with GPA 4.14 / 5.00, alongside hands-on Data Entry, Office Management & Accounts experience at Al-Manar Private Hostel.",
+        bn: "তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী থেকে GPA 4.14 (৫.০০-এর মধ্যে) অর্জন করে আলিম (২৫ ব্যাচ) সম্পন্ন এবং পাশাপাশি আল-মানার প্রাইভেট হোস্টেলে ডেটা এন্ট্রি, অফিস ম্যানেজমেন্ট ও হিসাব পরিচালনার বাস্তব অভিজ্ঞতা অর্জন।",
+        ar: 'إتمام شهادة العالمية (دفعة 25) من مدرسة تامير الملة بتونجي بمعدل 4.14 من 5.00 مع خبرة عملية في سكن المنار الخاص وإدخال البيانات.'
       },
-      status: { en: 'Completed', bn: 'সম্পন্ন', ar: 'مكتمل' }
+      status: { en: 'Completed · GPA 4.14', bn: 'সম্পন্ন · GPA 4.14', ar: 'مكتمل · 4.14' }
+    },
+    {
+      id: 'acad-4',
+      title: {
+        en: 'Fazil (Honours) — Running',
+        bn: 'ফাজিল (অনার্স) — রানিং',
+        ar: 'الفاضل (بكالوريوس مع مرتبة الشرف) — قيد الدراسة'
+      },
+      year: '2026 - Present',
+      description: {
+        en: 'Currently studying Fazil (Honours) under the Madrasah / Islamic higher education system.',
+        bn: 'বর্তমানে ফাজিল (অনার্স) অধ্যয়নরত (রানিং)।',
+        ar: 'ملتحق حالياً بدراسة الفاضل (البكالوريوس مع مرتبة الشرف) — قيد الدراسة حالياً.'
+      },
+      status: { en: 'Running', bn: 'রানিং (চলমান)', ar: 'قيد الدراسة' }
     },
     {
       id: 'acad-2',
@@ -452,34 +467,19 @@ export const initialPortfolioData: PortfolioConfig = {
       status: { en: 'GPA 3.94 / 5.00', bn: 'GPA 3.94 / 5.00', ar: '3.94 / 5.00' }
     },
     {
-      id: 'acad-3',
+      id: 'acad-1',
       title: {
-        en: 'Alim (HSC Equivalent) — Arts',
-        bn: 'আলিম (এইচএসসি সমমান) — মানবিক',
-        ar: 'العالمية (معادل للثانوية العليا HSC)'
+        en: 'Junior Dakhil Certificate (JDC)',
+        bn: 'জুনিয়র দাখিল সার্টিফিকেট (জেডিসি)',
+        ar: 'شهادة الداخيل المتوسطة (JDC)'
       },
-      year: '2025',
+      year: '2020',
       description: {
-        en: "Completed Higher Secondary (Alim) from Ta'mirul Millat Kamil Madrasah, Tongi with GPA 4.14 out of 5.00.",
-        bn: "তা'মীরুল মিল্লাত কামিল মাদরাসা, টঙ্গী থেকে GPA 4.14 (৫.০০-এর মধ্যে) অর্জন করে আলিম (এইচএসসি সমমান) সম্পন্ন।",
-        ar: 'إتمام شهادة العالمية (المعادل لشهادة HSC) من مدرسة تامير الملة بتونجي بمعدل 4.14 من 5.00.'
+        en: 'Successfully completed the Junior Dakhil Certificate (JDC) examination — equivalent to Class 8 public examination in Bangladesh.',
+        bn: 'জুনিয়র দাখিল সার্টিফিকেট (জেডিসি) পরীক্ষা সফলভাবে সম্পন্ন করেছেন — যা বাংলাদেশে ৮ম শ্রেণির পাবলিক পরীক্ষার সমমান।',
+        ar: 'إتمام اختبار شهادة الداخيل المتوسطة بنجاح — المعادل لاختبار الصف الثامن العام في بنغلاديش.'
       },
-      status: { en: 'GPA 4.14 / 5.00', bn: 'GPA 4.14 / 5.00', ar: '4.14 / 5.00' }
-    },
-    {
-      id: 'acad-4',
-      title: {
-        en: 'Fazil (Honours)',
-        bn: 'ফাযিল (অনার্স)',
-        ar: 'الفاضل (درجة البكالوريوس مع مرتبة الشرف)'
-      },
-      year: '2026 - Present',
-      description: {
-        en: 'Currently pursuing Fazil (Honours), enrolled in 2026, under the Islamic education system.',
-        bn: 'বর্তমানে ইসলামি শিক্ষা ব্যবস্থার অধীনে ২০২৬ শিক্ষাবর্ষে ফাযিল (অনার্স) অধ্যয়নরত।',
-        ar: 'ملتحق حالياً بدراسة الفاضل (البكالوريوس مع مرتبة الشرف) لعام 2026 تحت مظلة التعليم الإسلامي.'
-      },
-      status: { en: 'Currently Studying', bn: 'অধ্যয়নরত', ar: 'قيد الدراسة' }
+      status: { en: 'Completed', bn: 'সম্পন্ন', ar: 'مكتمل' }
     }
   ],
   professionalInstitute: {
