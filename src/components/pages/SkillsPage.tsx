@@ -6,6 +6,8 @@ import { PagePagination } from '../common/PagePagination';
 import { Services } from '../Services';
 import { Skills } from '../Skills';
 import { ChannelLinks } from '../ChannelLinks';
+import { CreativityTipsSection } from '../home/CreativityTipsSection';
+import { AIAutomationRoadmapSection } from '../home/AIAutomationRoadmapSection';
 
 export const SkillsPage: React.FC = () => {
   const { portfolio, language } = usePortfolio();
@@ -28,6 +30,8 @@ export const SkillsPage: React.FC = () => {
       <PageHeader meta={meta} summaryText={summaryText} />
       <Services />
       <Skills />
+      <CreativityTipsSection />
+      <AIAutomationRoadmapSection />
       <ChannelLinks />
       <PagePagination currentPageId="skills" />
     </div>

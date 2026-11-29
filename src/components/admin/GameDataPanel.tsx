@@ -118,16 +118,11 @@ export const GameDataPanel: React.FC<GameDataPanelProps> = ({ onToast }) => {
       gameSheetConfig: nextConfig,
       updatedAt
     }));
-    // Save immediately to both draft & published portfolio docs so the Google Sheet link persists across reloads
-    const mergedPayload = {
-      ...draftPortfolio,
-      gameSheetConfig: nextConfig,
-      updatedAt
-    };
+    // Persist ONLY gameSheetConfig (merge: true) so unpublished draft edits are never accidentally published live
     try {
       await Promise.all([
-        setDoc(doc(db, 'portfolio', 'draft'), { ...mergedPayload, status: 'draft' }, { merge: true }),
-        setDoc(doc(db, 'portfolio', 'published'), { ...mergedPayload, status: 'published' }, { merge: true })
+        setDoc(doc(db, 'portfolio', 'draft'), { gameSheetConfig: nextConfig, updatedAt }, { merge: true }),
+        setDoc(doc(db, 'portfolio', 'published'), { gameSheetConfig: nextConfig, updatedAt }, { merge: true })
       ]);
     } catch (err) {
       console.warn('[GameDataPanel] Sheet config Firestore persist note:', err);
@@ -268,6 +263,11 @@ export const GameDataPanel: React.FC<GameDataPanelProps> = ({ onToast }) => {
     }
   };
 
+  const sanitizeCsvCell = (val: string) => {
+    const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+
   const handleExportCsv = () => {
     const headers = [
       'No',
@@ -283,17 +283,18 @@ export const GameDataPanel: React.FC<GameDataPanelProps> = ({ onToast }) => {
     ];
     const rows = sessions.map((s, idx) => [
       idx + 1,
-      `"${(s.playerName || '').replace(/"/g, '""')}"`,
+      sanitizeCsvCell(s.playerName || ''),
       s.score,
       s.totalQuestions,
       `${s.percentage}%`,
-      `"${(s.rankLabel || '').replace(/"/g, '""')}"`,
-      `"${TOPIC_LABELS[s.topic] || s.topic}"`,
+      sanitizeCsvCell(s.rankLabel || ''),
+      sanitizeCsvCell(TOPIC_LABELS[s.topic] || s.topic),
       s.durationSeconds,
       s.language,
-      s.playedAt
+      sanitizeCsvCell(s.playedAt || '')
     ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    // Prefix UTF-8 BOM so Bengali player names render cleanly in Excel
+    const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

@@ -62,10 +62,10 @@
   --brand-orange-glow: rgba(228, 88, 59, 0.18);
   --brand-orange-soft: rgba(228, 88, 59, 0.1);
 
-  --font-latin: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-display: 'Syne', 'Space Grotesk', var(--font-latin);
-  --font-editorial: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif;
-  --font-bangla: 'Li Ador Noirrit', 'Ador Noirrit', 'Hind Siliguri', sans-serif;
+  --font-latin: 'Plus Jakarta Sans', 'Li Ador Noirrit', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+  --font-display: 'Syne', 'Space Grotesk', 'Li Ador Noirrit', 'Hind Siliguri', var(--font-latin);
+  --font-editorial: 'Instrument Serif', 'Cormorant Garamond', 'Li Ador Noirrit', 'Hind Siliguri', Georgia, serif;
+  --font-bangla: 'Li Ador Noirrit', 'Ador Noirrit', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
   --font-arabic: 'Cairo', system-ui, sans-serif;
 }
 
@@ -92,7 +92,8 @@ html {
   transition: box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
 }
 
-html[lang="bn"] {
+html[lang="bn"],
+html[lang="bn"] body {
   font-family: var(--font-bangla);
 }
 
@@ -103,14 +104,33 @@ html[lang="bn"] h4,
 html[lang="bn"] h5,
 html[lang="bn"] h6,
 html[lang="bn"] p,
+html[lang="bn"] span,
 html[lang="bn"] a,
 html[lang="bn"] button,
+html[lang="bn"] blockquote,
+html[lang="bn"] dt,
+html[lang="bn"] dd,
+html[lang="bn"] li,
 html[lang="bn"] input,
 html[lang="bn"] textarea,
 html[lang="bn"] label,
 html[lang="bn"] .font-sans,
-html[lang="bn"] .font-display {
-  font-family: var(--font-bangla);
+html[lang="bn"] .font-display,
+html[lang="bn"] .font-editorial,
+html[lang="bn"] .font-mono,
+html[lang="bn"] .hero-subtitle-font,
+html[lang="bn"] .hero-editorial-title,
+html[lang="bn"] .hero-editorial-title-italic {
+  font-family: var(--font-bangla) !important;
+}
+
+/* Prevent ugly synthetic oblique slanting on Bengali script */
+html[lang="bn"] .font-editorial,
+html[lang="bn"] .italic,
+html[lang="bn"] blockquote,
+html[lang="bn"] .hero-editorial-title-italic {
+  font-style: normal !important;
+  letter-spacing: 0 !important;
 }
 
 html[lang="ar"] {
@@ -436,19 +456,25 @@ svg.lucide,
 }
 
 [data-theme="light"] .text-white,
-[data-theme="light"] .text-\[\#F4F0E8\] {
+[data-theme="light"] .text-\[\#F4F0E8\],
+[data-theme="light"] .text-\[\#F4F0E8\]\/90,
+[data-theme="light"] .text-\[\#F4F0E8\]\/85,
+[data-theme="light"] .text-\[\#F4F0E8\]\/80 {
   color: #14161A !important;
 }
 
 [data-theme="light"] .text-neutral-200,
 [data-theme="light"] .text-neutral-300,
 [data-theme="light"] .text-\[\#DDD1BE\],
+[data-theme="light"] .text-\[\#DDD1BE\]\/90,
+[data-theme="light"] .text-\[\#DDD1BE\]\/85,
 [data-theme="light"] .text-\[\#EAE5DC\] {
   color: #353841 !important;
 }
 
 [data-theme="light"] .text-neutral-400,
 [data-theme="light"] .text-\[\#A7A298\],
+[data-theme="light"] .text-\[\#B7B2A8\],
 [data-theme="light"] .text-\[\#9A958C\],
 [data-theme="light"] .text-\[\#8E8A82\] {
   color: #5A5D66 !important;
@@ -620,18 +646,24 @@ svg.lucide,
 
 [data-theme="light"] .obsidian-island .text-white,
 [data-theme="light"] .obsidian-island .text-\[\#F4F0E8\],
+[data-theme="light"] .obsidian-island .text-\[\#F4F0E8\]\/90,
+[data-theme="light"] .obsidian-island .text-\[\#F4F0E8\]\/85,
+[data-theme="light"] .obsidian-island .text-\[\#F4F0E8\]\/80,
 [data-theme="light"] .obsidian-island .text-\[\#EAE5DC\] {
   color: #F4F0E8 !important;
 }
 
 [data-theme="light"] .obsidian-island .text-neutral-200,
 [data-theme="light"] .obsidian-island .text-neutral-300,
-[data-theme="light"] .obsidian-island .text-\[\#DDD1BE\] {
+[data-theme="light"] .obsidian-island .text-\[\#DDD1BE\],
+[data-theme="light"] .obsidian-island .text-\[\#DDD1BE\]\/90,
+[data-theme="light"] .obsidian-island .text-\[\#DDD1BE\]\/85 {
   color: #DDD1BE !important;
 }
 
 [data-theme="light"] .obsidian-island .text-neutral-400,
 [data-theme="light"] .obsidian-island .text-\[\#A7A298\],
+[data-theme="light"] .obsidian-island .text-\[\#B7B2A8\],
 [data-theme="light"] .obsidian-island .text-\[\#9A958C\],
 [data-theme="light"] .obsidian-island .text-\[\#8E8A82\] {
   color: #A7A298 !important;
@@ -1859,5 +1891,55 @@ html[lang="ar"] .hero-editorial-title {
 [data-theme="light"] .glow-card-tamirul {
   box-shadow: 0 10px 26px -10px rgba(22, 163, 74, 0.28), 0 0 16px -6px rgba(37, 99, 235, 0.2);
 }
+
+/* ==========================================================================
+   CALM PERSONAL EDITORIAL FLOW (Mission Band, Journey Timeline, Biography Tabs)
+   ========================================================================== */
+.personal-mission-band {
+  background: linear-gradient(180deg, rgba(24, 27, 34, 0.72) 0%, rgba(16, 18, 24, 0.9) 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.personal-bio-tab {
+  color: #A7A298;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.personal-bio-tab:hover {
+  color: #F4F0E8;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.personal-bio-tab-active {
+  color: #F4F0E8;
+  background: rgba(228, 88, 59, 0.12);
+  border-color: rgba(228, 88, 59, 0.35);
+}
+
+[data-theme="light"] .personal-mission-band {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 242, 234, 0.88) 100%) !important;
+  border-color: rgba(20, 22, 26, 0.09) !important;
+}
+
+[data-theme="light"] .personal-timeline-line {
+  background: rgba(20, 22, 26, 0.12) !important;
+}
+
+[data-theme="light"] .personal-bio-tab {
+  color: #555963 !important;
+}
+
+[data-theme="light"] .personal-bio-tab:hover {
+  color: #14161A !important;
+  background: rgba(20, 22, 26, 0.04) !important;
+}
+
+[data-theme="light"] .personal-bio-tab-active {
+  color: #14161A !important;
+  background: rgba(228, 88, 59, 0.1) !important;
+  border-color: rgba(228, 88, 59, 0.35) !important;
+}
+
 
 

@@ -109,6 +109,11 @@ const SHEET_HEADER_ROW = [
   'Session ID'
 ];
 
+function safeSheetText(value: string): string {
+  const clean = String(value ?? '').trim();
+  return /^[=+\-@\t\r]/.test(clean) ? `'${clean}` : clean;
+}
+
 function buildSheetRows(sessions: GameSessionRecord[]): (string | number)[][] {
   const ordered = [...sessions].sort(
     (a, b) => new Date(b.playedAt).getTime() - new Date(a.playedAt).getTime()
@@ -117,11 +122,11 @@ function buildSheetRows(sessions: GameSessionRecord[]): (string | number)[][] {
     SHEET_HEADER_ROW,
     ...ordered.map((s, idx) => [
       idx + 1,
-      s.playerName,
+      safeSheetText(s.playerName),
       s.score,
       s.totalQuestions,
       `${s.percentage}%`,
-      s.rankLabel,
+      safeSheetText(s.rankLabel),
       formatTopicName(s.topic),
       s.durationSeconds,
       s.language.toUpperCase(),
@@ -141,11 +146,12 @@ export interface SpreadsheetMetadata {
   spreadsheetUrl: string;
   spreadsheetTitle: string;
   sheetName: string;
+  sheetNames: string[];
   sheetId: number;
 }
 
 /**
- * Fetches spreadsheet metadata to resolve actual first tab title (never hardcoding "Sheet1").
+ * Fetches spreadsheet metadata to resolve actual tab titles (never hardcoding "Sheet1").
  */
 export async function inspectGoogleSpreadsheet(
   spreadsheetId: string,
@@ -167,7 +173,13 @@ export async function inspectGoogleSpreadsheet(
     throw new Error(data?.error?.message || `Failed to read spreadsheet (${res.status})`);
   }
 
-  const firstSheet = data.sheets?.[0]?.properties;
+  const sheetsList: { properties?: { sheetId?: number; title?: string } }[] = Array.isArray(data.sheets)
+    ? data.sheets
+    : [];
+  const sheetNames = sheetsList
+    .map((s) => s.properties?.title)
+    .filter((t): t is string => Boolean(t));
+  const firstSheet = sheetsList[0]?.properties;
   return {
     spreadsheetId: data.spreadsheetId,
     spreadsheetUrl:
@@ -175,6 +187,7 @@ export async function inspectGoogleSpreadsheet(
       `https://docs.google.com/spreadsheets/d/${data.spreadsheetId}/edit`,
     spreadsheetTitle: data.properties?.title || 'Game Data Sheet',
     sheetName: firstSheet?.title || 'Game Players',
+    sheetNames: sheetNames.length > 0 ? sheetNames : [firstSheet?.title || 'Game Players'],
     sheetId: typeof firstSheet?.sheetId === 'number' ? firstSheet.sheetId : 0
   };
 }
@@ -244,6 +257,9 @@ export async function createGameDataGoogleSheet(
     }
   );
   if (!writeRes.ok) {
+    if (writeRes.status === 401) {
+      cachedSheetsAccessToken = null;
+    }
     const errBody = await writeRes.json().catch(() => ({}));
     throw new Error(errBody?.error?.message || 'Sheet created, but writing initial rows failed.');
   }
@@ -301,6 +317,7 @@ export async function createGameDataGoogleSheet(
     spreadsheetUrl,
     spreadsheetTitle: created.properties?.title || title,
     sheetName: targetSheetName,
+    sheetNames: [targetSheetName],
     sheetId
   };
 }
@@ -322,7 +339,10 @@ export async function syncGameSessionsToGoogleSheet(
   syncedAt: string;
 }> {
   const meta = await inspectGoogleSpreadsheet(spreadsheetId, accessToken);
-  const tabName = preferredTabName || meta.sheetName;
+  const tabName =
+    preferredTabName && meta.sheetNames.includes(preferredTabName)
+      ? preferredTabName
+      : meta.sheetName;
   const quotedTab = quoteSheetTab(tabName);
 
   // Clear existing data range A:K before writing fresh deduplicated rows

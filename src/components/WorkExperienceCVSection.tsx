@@ -39,7 +39,7 @@ export const WorkExperienceCVSection: React.FC = () => {
               {isBn
                 ? `মোট ${JABER_CV_DATA.totalExperience} কর্মঅভিজ্ঞতা — ভিডিও এডিটিং, গ্রাফিক ডিজাইন, মেটা মার্কেটিং ও অফিস ম্যানেজমেন্ট।`
                 : isAr
-                ? 'خبرة عملية لمدة 1.1 سنة في مونتاج الفيديو والتصميم الجرافيكي وإدارة المكاتب والبيانات.'
+                ? `خبرة عملية لمدة ${JABER_CV_DATA.totalExperience} في مونتاج الفيديو والتصميم الجرافيكي وإدارة المكاتب والبيانات.`
                 : `${JABER_CV_DATA.totalExperience} of practical hands-on experience across Video Editing, Graphic Design, Meta Marketing, Office Management, and Data Operations.`}
             </p>
           </Reveal3D>
@@ -120,7 +120,7 @@ export const WorkExperienceCVSection: React.FC = () => {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E4583B] hover:underline"
                       >
-                        <span>nugortechit.com</span>
+                        <span>{website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</span>
                         <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </a>
                     )}
@@ -212,8 +212,8 @@ export const WorkExperienceCVSection: React.FC = () => {
               </p>
               <p className="text-xs text-[#A7A298] tabular-nums">
                 {isBn
-                  ? `লক্ষ্য: Entry-Level জব · প্রত্যাশিত বেতন: ${JABER_CV_DATA.careerApplication.expectedSalaryBn}`
-                  : `Target: Entry-Level Role · Expected: ${JABER_CV_DATA.careerApplication.expectedSalary}`}
+                  ? 'বর্তমান: সিনিয়র ভিডিও এডিটর (Nugor Tech IT) · এজেন্সি ও ব্র্যান্ড প্রজেক্টে উন্মুক্ত'
+                  : 'Current: Senior Video Editor (Nugor Tech IT) · Open to Agency & Brand Projects'}
               </p>
             </div>
           </div>

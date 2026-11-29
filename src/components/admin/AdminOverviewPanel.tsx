@@ -17,7 +17,8 @@ import {
   Mail,
   User as UserIcon,
   GraduationCap,
-  Palette
+  Palette,
+  Gamepad2
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { useDesignOverrides } from '../../context/DesignOverridesContext';
@@ -122,6 +123,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
     { title: 'About & Biography', desc: 'Story, multilingual bio & portrait image', icon: UserIcon, tab: 'about', livePage: 'about' },
     { title: 'Education & Training', desc: 'Academic records & professional institutes', icon: GraduationCap, tab: 'education', livePage: 'about' },
     { title: 'Theme, Colors & Fonts', desc: 'Brand palette, Bangla/English fonts & visitor modes', icon: Palette, tab: 'theme', livePage: 'home' },
+    { title: 'Game Data & Google Sheet', desc: 'All quiz players, scores, ranks & live Google Sheet sync', icon: Gamepad2, tab: 'game-data', livePage: 'home' },
     { title: 'Contact, Socials & Footer', desc: 'Email, Telegram, links, inquiry form & copyright', icon: Mail, tab: 'contact', livePage: 'contact' },
     { title: 'Site Title & Security', desc: 'Browser title, monogram & password settings', icon: Sliders, tab: 'branding', livePage: 'home' }
   ];

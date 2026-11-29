@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   XCircle,
   ListChecks,
-  Clock,
   Gift,
   ArrowRight,
   RotateCcw,
@@ -668,6 +667,7 @@ export const CreativeGameArena: React.FC<CreativeGameArenaProps> = ({
   const [resultSaved, setResultSaved] = useState(false);
 
   const roundStartMsRef = useRef<number>(Date.now());
+  const hasSavedRoundRef = useRef<boolean>(false);
   const lastRoundIdsRef = useRef<string[]>(
     (() => {
       if (typeof window === 'undefined') return [];
@@ -745,6 +745,7 @@ export const CreativeGameArena: React.FC<CreativeGameArenaProps> = ({
       setCorrectCount(0);
       setResultSaved(false);
       setSavingResult(false);
+      hasSavedRoundRef.current = false;
       setRoundNumber((r) => r + 1);
       roundStartMsRef.current = Date.now();
       setTopicTallies({
@@ -801,6 +802,10 @@ export const CreativeGameArena: React.FC<CreativeGameArenaProps> = ({
       }
       playQuizTone(soundOn, 880, 0.18, 'triangle', 0.07);
       setArenaState('RESULT');
+
+      // Guard against duplicate saves on rapid double-click
+      if (hasSavedRoundRef.current) return;
+      hasSavedRoundRef.current = true;
 
       // Persist player name & game session automatically into Firestore for the Admin Panel & Google Sheets
       setSavingResult(true);

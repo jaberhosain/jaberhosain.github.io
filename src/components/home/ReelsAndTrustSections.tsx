@@ -7,9 +7,6 @@ import {
   Star,
   CheckCircle2,
   ArrowUpRight,
-  ShieldCheck,
-  Clock,
-  Layers,
   Building2,
   MessageSquare
 } from 'lucide-react';
@@ -409,152 +406,23 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
         </div>
       </section>
 
-      {/* 4. WARM SAND EDITORIAL BANNER + BRAND VIDEO HIRING SPLIT (No Courses) */}
-      <section className="py-14 sm:py-20 bg-[#121419]/80 border-t border-white/[0.07]">
+      {/* 4. AFFILIATED INSTITUTIONS (Clean Single-Level 2x2 Grid — Exact Logos & Requested Glows Preserved) */}
+      <section className="py-20 sm:py-24 bg-[#121419]/80 border-t border-white/[0.07]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-          {/* Warm Sand Conversion Card */}
           <Reveal3D direction="up">
-            <div className="editorial-sand-band border rounded-[26px] sm:rounded-[32px] p-8 sm:p-12 text-center space-y-5">
-              <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#F4F0E8] tracking-tight">
-                {language === 'bn'
-                  ? 'আপনার ক্রিয়েটিভ প্রজেক্ট আজই শুরু করুন'
-                  : 'Start Your Next Creative Project Today'}
-              </h2>
-              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[#9A958C]">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>{language === 'bn' ? 'সিনেমাটিক ও কাস্টম কাজ' : 'Zero Generic Templates'}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>{language === 'bn' ? 'সময়মতো ডেলিভারি ও রিভিশন' : 'On-Time Delivery & Revisions'}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>{language === 'bn' ? 'AI ও IT অর্গানাইজড ওয়ার্কফ্লো' : 'AI & IT Organized Pipeline'}</span>
-                </span>
-              </div>
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-                  <a
-                    href="#contact-cta"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById('contact-cta')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="inline-flex items-center gap-2 px-6 min-h-[44px] py-3 rounded-full glass-pill-cta text-xs font-semibold active:scale-[0.98] transition-all cursor-pointer"
-                  >
-                    <span>{language === 'bn' ? 'হায়ার করুন' : 'Hire for a Project'}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('videos')}
-                    className="inline-flex items-center gap-2 px-6 min-h-[44px] py-3 rounded-full glass-pill-ghost text-xs font-semibold active:scale-[0.98] transition-all cursor-pointer"
-                  >
-                    <span>{language === 'bn' ? 'সব কাজ দেখুন' : 'Browse Portfolio'}</span>
-                  </button>
-              </div>
-            </div>
-          </Reveal3D>
-
-          {/* Split "আপনার ব্র্যান্ডের জন্য ভিডিও বা ডিজাইন দরকার?" Section matching Screenshot */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <Reveal3D direction="left" className="lg:col-span-6 space-y-4">
-              <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#E4583B] block">
-                {language === 'bn' ? 'এজেন্সি মানের ডেলিভারি' : 'DEDICATED PRODUCTION'}
-              </span>
-              <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#F4F0E8] tracking-tight leading-[1.12]">
-                {language === 'bn'
-                  ? 'আপনার ব্র্যান্ডের জন্য মানসম্মত ভিডিও ও ডিজাইন দরকার?'
-                  : 'Need High-Retention Video & Design for Your Brand?'}
-              </h2>
-              <p className="text-xs sm:text-sm text-[#9A958C] leading-relaxed">
-                {language === 'bn'
-                  ? 'ইউটিউব চ্যানেল, ফেসবুক/মেটা অ্যাডস, কর্পোরেট প্রেজেন্টেশন কিংবা সোশ্যাল মিডিয়া ব্র্যান্ডিং—সব কিছুর জন্য নির্ভরযোগ্য ক্রিয়েটিভ সাপোর্ট।'
-                  : 'Reliable creative execution for creators, e-commerce brands, institutions, and marketing teams.'}
-              </p>
-              <div className="pt-2 flex flex-wrap gap-3">
-                <a
-                  href="#contact-cta"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document.getElementById('contact-cta')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass-pill-cta text-xs font-semibold cursor-pointer"
-                >
-                  <span>{language === 'bn' ? 'আলোচনা শুরু করুন' : 'Discuss Brief'}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('skills')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass-pill-ghost text-xs font-semibold cursor-pointer"
-                >
-                  <span>{language === 'bn' ? 'সার্ভিস বিস্তারিত' : 'Capabilities'}</span>
-                </button>
-              </div>
-            </Reveal3D>
-
-            <div className="lg:col-span-6 space-y-3.5">
-              {[
-                {
-                  icon: ShieldCheck,
-                  title: language === 'bn' ? 'সময় ও বাজেট সাশ্রয়ী সমাধান' : 'Efficient, Zero-Overhead Delivery',
-                  desc:
-                    language === 'bn'
-                      ? 'এজেন্সির বড় খরচ ছাড়াই সরাসরি এক্সপার্টের হাতে প্রিমিয়াম ভিডিও ও ডিজাইন আউটপুট।'
-                      : 'Agency-grade production rigor directly with the creator—fast communication and clear milestones.'
-                },
-                {
-                  icon: Layers,
-                  title: language === 'bn' ? 'ব্র্যান্ড কনসিস্টেন্সি ও AI স্পিড' : 'Brand Consistency + AI Speed',
-                  desc:
-                    language === 'bn'
-                      ? 'প্রতিটি রিলস, থাম্বনেইল ও পোস্টারে ব্র্যান্ডের নিজস্ব ফন্ট, কালার ও ভিজ্যুয়াল গাইডলাইন বজায় রাখা হয়।'
-                      : 'Unified typography, color palette, and motion identity maintained seamlessly across campaigns.'
-                },
-                {
-                  icon: Clock,
-                  title: language === 'bn' ? 'ডেডলাইন ও কোয়ালিটি গ্যারান্টি' : 'Strict Deadline & Quality Control',
-                  desc:
-                    language === 'bn'
-                      ? 'IT-গ্রেড অ্যাসেট ম্যানেজমেন্ট ও নির্ধারিত সময়ে সম্পূর্ণ যাচাইকৃত ফাইনাল ফাইল ডেলিভারি।'
-                      : 'Organized folder backups, verified exports across aspect ratios, and dependable turnaround.'
-                }
-              ].map((feat, fIdx) => {
-                const FIcon = feat.icon;
-                return (
-                  <Reveal3D key={fIdx} direction="right" delay={fIdx * 75}>
-                    <div className="p-5 rounded-2xl editorial-card-surface flex items-start gap-4">
-                      <span className="w-10 h-10 rounded-xl editorial-sand-band border flex items-center justify-center text-[#E4583B] shrink-0">
-                        <FIcon className="w-4 h-4" strokeWidth={1.75} />
-                      </span>
-                      <div>
-                        <h3 className="text-sm sm:text-base font-bold text-[#F4F0E8] mb-1">
-                          {feat.title}
-                        </h3>
-                        <p className="text-xs text-[#9A958C] leading-relaxed">{feat.desc}</p>
-                      </div>
-                    </div>
-                  </Reveal3D>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 5. AFFILIATED ORGANIZATIONS & TRAINING TRUST CARD (As-Sunnah Foundation & As-Sunnah Skill Dev. Institute) */}
-          <Reveal3D direction="up">
-            <div className="p-6 sm:p-8 rounded-[24px] editorial-card-surface space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
+            <div className="space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div>
-                  <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4583B] block">
-                    {language === 'bn' ? 'প্রশিক্ষণ ও প্রাতিষ্ঠানিক স্বীকৃতি' : 'TRAINING & AFFILIATED INSTITUTIONS'}
+                  <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#E4583B] block mb-1.5">
+                    {language === 'bn'
+                      ? 'প্রশিক্ষণ ও প্রাতিষ্ঠানিক স্বীকৃতি'
+                      : 'INSTITUTIONS & PRACTICAL FOUNDATIONS'}
                   </span>
-                  <h3 className="font-display text-lg sm:text-2xl font-bold text-[#F4F0E8] mt-1">
+                  <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#F4F0E8] tracking-tight">
                     {language === 'bn'
                       ? 'প্রাতিষ্ঠানিক অভিজ্ঞতা ও স্কিল ফাউন্ডেশন'
-                      : 'Institutes & Practical Foundations'}
-                  </h3>
+                      : 'Affiliated Institutions & Roles'}
+                  </h2>
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-xs text-[#9A958C]">
                   <Building2 className="w-3.5 h-3.5 text-[#E4583B]" />
@@ -562,9 +430,9 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                 {/* Top Row — 01: Nugor Tech IT (Current Role) */}
-                <div className="glow-card-nugor p-5 sm:p-6 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4 relative overflow-hidden">
+                <div className="glow-card-nugor p-6 rounded-2xl editorial-card-surface border flex flex-col justify-between gap-4 relative overflow-hidden">
                   <div
                     aria-hidden="true"
                     className="glow-ambient-halo pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br from-orange-500/28 via-sky-500/18 to-transparent blur-2xl"
@@ -591,7 +459,9 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                       </a>
                     </div>
                     <p className="text-xs font-semibold text-[#E4583B] mt-1">
-                      {language === 'bn' ? 'সিনিয়র ভিডিও এডিটর (বর্তমান)' : 'Senior Video Editor (Present)'}
+                      {language === 'bn'
+                        ? 'সিনিয়র ভিডিও এডিটর (বর্তমান)'
+                        : 'Senior Video Editor (Present)'}
                     </p>
                     <p className="text-xs sm:text-[13px] text-[#9A958C] mt-1.5 leading-relaxed">
                       {language === 'bn'
@@ -602,7 +472,7 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                 </div>
 
                 {/* Top Row — 02: As-Sunnah Skill Development Institute */}
-                <div className="glow-card-assunnah p-5 sm:p-6 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4 relative overflow-hidden">
+                <div className="glow-card-assunnah p-6 rounded-2xl editorial-card-surface border flex flex-col justify-between gap-4 relative overflow-hidden">
                   <div
                     aria-hidden="true"
                     className="glow-ambient-halo pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br from-emerald-400/28 via-teal-400/18 to-transparent blur-2xl"
@@ -628,7 +498,7 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                 </div>
 
                 {/* Bottom Row — 03: As-Sunnah Foundation */}
-                <div className="p-5 sm:p-6 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4 relative overflow-hidden">
+                <div className="p-6 rounded-2xl editorial-card-surface border flex flex-col justify-between gap-4 relative overflow-hidden">
                   <div className="relative flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
                     <AsSunnahFoundationLogo variant="card" />
                     <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-[#9A958C] font-semibold">
@@ -648,7 +518,7 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                 </div>
 
                 {/* Bottom Row — 04: Ta'mirul Millat Kamil Madrasah */}
-                <div className="glow-card-tamirul p-5 sm:p-6 rounded-2xl editorial-sand-band border flex flex-col justify-between gap-4 relative overflow-hidden">
+                <div className="glow-card-tamirul p-6 rounded-2xl editorial-card-surface border flex flex-col justify-between gap-4 relative overflow-hidden">
                   <div
                     aria-hidden="true"
                     className="glow-ambient-halo pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br from-emerald-500/24 via-blue-500/18 to-transparent blur-2xl"
@@ -676,7 +546,7 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
             </div>
           </Reveal3D>
 
-          {/* 6. OBSIDIAN BRAND CONVERSION & CLICK-TO-REVEAL CONTACT CARD (Preserves High-Contrast Dark Block from Screenshot) */}
+          {/* 5. UNIFIED CONTACT CTA CARD */}
           <div id="contact-cta">
             <Reveal3D direction="depth">
               <div className="obsidian-island rounded-[28px] sm:rounded-[34px] p-8 sm:p-12 border border-white/10 shadow-[0_28px_64px_-22px_rgba(0,0,0,0.5)] flex flex-col lg:flex-row lg:items-center justify-between gap-8">
