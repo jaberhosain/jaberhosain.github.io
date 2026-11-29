@@ -12,12 +12,11 @@ import {
   onSnapshot 
 } from 'firebase/firestore';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, auth, activeFirestoreConfig, handleFirestoreError, OperationType } from '../lib/firebase';
 import { initialPortfolioData, defaultThemeColors, defaultThemeFonts } from '../data/initialPortfolio';
 import { PortfolioConfig, Lead, Language, LocalizedText, ThemeId, TrashItem, TrashItemKind } from '../types/portfolio';
 import { translations, UITranslations } from '../translations/ui';
 import { normalizeDirectImageUrl } from '../lib/imageUrlResolver';
-import firebaseConfig from '../../firebase-applet-config.json';
 
 interface PortfolioContextType {
   portfolio: PortfolioConfig;
@@ -930,7 +929,8 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
     const user = auth.currentUser;
     if (!user) throw new Error('Not authenticated for Firestore REST write.');
     const idToken = await user.getIdToken();
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/portfolio/${docId}`;
+    const dbId = activeFirestoreConfig.firestoreDatabaseId || '(default)';
+    const url = `https://firestore.googleapis.com/v1/projects/${activeFirestoreConfig.projectId}/databases/${dbId}/documents/portfolio/${docId}`;
     
     const restFields: Record<string, any> = {};
     for (const [k, v] of Object.entries(data)) {

@@ -90,9 +90,11 @@ import { ThemeLiveEditView, LivePageView } from './liveEdit/ThemeLiveEditView';
 import { AdminEmberGate } from './AdminEmberGate';
 import { AdminOverviewPanel } from './AdminOverviewPanel';
 import { RecycleBinPanel } from './RecycleBinPanel';
+import { GameDataPanel } from './GameDataPanel';
 
 export type AdminTabId =
   | 'overview'
+  | 'game-data'
   | 'trash'
   | 'theme'
   | 'branding'
@@ -114,6 +116,7 @@ export type AdminTabId =
 
 const VALID_ADMIN_TABS: AdminTabId[] = [
   'overview',
+  'game-data',
   'trash',
   'theme',
   'branding',
@@ -139,6 +142,8 @@ export const getGroupFromTab = (tab: string): AdminGroupId => {
   switch (tab) {
     case 'overview':
       return 'overview';
+    case 'game-data':
+      return 'game-data';
     case 'trash':
       return 'trash';
     case 'hero':
@@ -176,6 +181,7 @@ export const getGroupFromTab = (tab: string): AdminGroupId => {
 export const getTabFromSubSection = (subId: string): AdminTabId => {
   switch (subId) {
     case 'overview-home': return 'overview';
+    case 'game-data-sheet': return 'game-data';
     case 'trash-bin': return 'trash';
     case 'hero': return 'hero';
     case 'about':
@@ -1400,6 +1406,9 @@ function doPost(e) {
               leadsCount={leads.length}
             />
           )}
+
+          {/* TAB: GAME DATA & GOOGLE SHEET */}
+          {activeTab === 'game-data' && <GameDataPanel onToast={showToast} />}
 
           {/* TAB: RECYCLE BIN & RESTORE */}
           {activeTab === 'trash' && <RecycleBinPanel />}

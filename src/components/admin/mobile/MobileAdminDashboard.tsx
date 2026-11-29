@@ -94,6 +94,7 @@ import { Footer } from '../../Footer';
 import { VideoModal } from '../../VideoModal';
 import { LightboxModal } from '../../LightboxModal';
 import { RecycleBinPanel } from '../RecycleBinPanel';
+import { GameDataPanel } from '../GameDataPanel';
 import { ThemeLiveEditView } from '../liveEdit/ThemeLiveEditView';
 
 interface MobileAdminDashboardProps {
@@ -141,10 +142,18 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
 
   // Navigation states
   const [activeTab, setActiveTab] = useState<MobileTab>(() =>
-    initialTab === 'trash' ? 'trash' : 'overview'
+    initialTab === 'trash'
+      ? 'trash'
+      : initialTab === 'game-data'
+      ? 'game-data'
+      : 'overview'
   );
   const [activeSection, setActiveSection] = useState<SubSection>(() =>
-    initialTab === 'trash' ? 'trash-bin' : null
+    initialTab === 'trash'
+      ? 'trash-bin'
+      : initialTab === 'game-data'
+      ? 'game-data-sheet'
+      : null
   );
   const [isLiveEditOpen, setIsLiveEditOpen] = useState(false);
   const [showLivePreview, setShowLivePreview] = useState(false);
@@ -158,6 +167,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
     if (initialTab === 'trash') {
       setActiveTab('trash');
       setActiveSection('trash-bin');
+    } else if (initialTab === 'game-data') {
+      setActiveTab('game-data');
+      setActiveSection('game-data-sheet');
     } else if (initialTab === 'overview') {
       setActiveTab('overview');
       setActiveSection(null);
@@ -2743,6 +2755,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
       case 'home-stats-testimonials':
         return <StatsTestimonialsEditor onNotify={showToast} />;
 
+      case 'game-data-sheet':
+        return <GameDataPanel onToast={showToast} />;
+
       case 'trash-bin':
         return <RecycleBinPanel />;
 
@@ -3042,6 +3057,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
                             if (group.id === 'trash') {
                               setActiveTab('trash');
                               setActiveSection('trash-bin');
+                            } else if (group.id === 'game-data') {
+                              setActiveTab('game-data');
+                              setActiveSection('game-data-sheet');
                             } else {
                               setActiveTab(group.id);
                               setActiveSection(null);
@@ -3091,6 +3109,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
             {activeTab !== 'overview' && (() => {
               if (activeTab === 'trash') {
                 return <RecycleBinPanel />;
+              }
+              if (activeTab === 'game-data') {
+                return <GameDataPanel onToast={showToast} />;
               }
               const currentGroup = ADMIN_GROUPS.find((g) => g.id === activeTab);
               if (!currentGroup) return null;

@@ -21,9 +21,48 @@ import {
   type Firestore 
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
-import firebaseConfig from '../../firebase-applet-config.json';
+import workspaceOAuthConfig from '../../firebase-applet-config.json';
 
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+// Original provisioned Firebase project holding all published portfolio data, media, leads & admin auth.
+// When Google Workspace OAuth updates `firebase-applet-config.json` to a separate OAuth project without
+// `firestoreDatabaseId`, keep the primary app pinned to the portfolio Firestore project so live content
+// and uploaded photos never disappear.
+const PORTFOLIO_FIREBASE_FALLBACK = {
+  projectId: 'feisty-aegis-148x0',
+  appId: '1:142615067158:web:11dc09442f3e859efcd337',
+  apiKey: 'AIzaSyDwtjih37v9c2fkvu4bYlp3KqJVICKbFuk',
+  authDomain: 'feisty-aegis-148x0.firebaseapp.com',
+  firestoreDatabaseId: 'ai-studio-a32c5f2f-be5a-4739-9992-ab7827b0449a',
+  storageBucket: 'feisty-aegis-148x0.firebasestorage.app',
+  messagingSenderId: '142615067158'
+};
+
+const rawConfig = workspaceOAuthConfig as Omit<
+  typeof PORTFOLIO_FIREBASE_FALLBACK,
+  'firestoreDatabaseId'
+> & {
+  firestoreDatabaseId?: string;
+  oAuthClientId?: string;
+};
+
+export const activeFirestoreConfig: typeof PORTFOLIO_FIREBASE_FALLBACK =
+  rawConfig.firestoreDatabaseId
+    ? {
+        ...rawConfig,
+        firestoreDatabaseId: rawConfig.firestoreDatabaseId
+      }
+    : PORTFOLIO_FIREBASE_FALLBACK;
+
+const app =
+  getApps().find((a) => a.name === '[DEFAULT]') ||
+  initializeApp(activeFirestoreConfig);
+
+// Secondary named app exclusively for Google Workspace OAuth (Google Sheets) when hosted on a separate project
+const workspaceApp =
+  rawConfig.projectId === activeFirestoreConfig.projectId
+    ? app
+    : getApps().find((a) => a.name === 'workspace-sheets-oauth') ||
+      initializeApp(workspaceOAuthConfig, 'workspace-sheets-oauth');
 
 // Export single Firestore instance with long-polling enabled to eliminate stalled WebChannel streams
 export const db: Firestore = (() => {
@@ -34,13 +73,14 @@ export const db: Firestore = (() => {
         experimentalForceLongPolling: true,
         useFetchStreams: false,
       } as any,
-      firebaseConfig.firestoreDatabaseId
+      activeFirestoreConfig.firestoreDatabaseId
     );
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    return getFirestore(app, activeFirestoreConfig.firestoreDatabaseId);
   }
 })();
 export const auth = getAuth(app);
+export const workspaceOAuthAuth = getAuth(workspaceApp);
 
 // Explicitly lock in browserLocalPersistence so admin sessions survive page refreshes and browser restarts
 setPersistence(auth, browserLocalPersistence).catch((err) => {

@@ -358,11 +358,36 @@ export interface PortfolioConfig {
   contactForm?: ContactFormConfig;
   footerConfig?: FooterConfig;
   googleSheetWebhookUrl?: string;
+  gameSheetConfig?: GameSheetConfig;
   theme?: ThemeConfig;
   branding?: SiteBranding;
   contact?: ContactInfo;
   updatedAt: string;
   publishedAt?: string;
+}
+
+export interface GameSheetConfig {
+  spreadsheetId: string;
+  spreadsheetUrl: string;
+  spreadsheetTitle?: string;
+  sheetName?: string;
+  lastSyncedAt?: string;
+}
+
+export interface GameSessionRecord {
+  id: string;
+  playerName: string;
+  topic: 'all' | 'purpose' | 'visual_color' | 'sound';
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  rankLabel: string;
+  durationSeconds: number;
+  language: 'en' | 'bn' | 'ar';
+  playedAt: string;
+  questionIds?: string;
+  syncedToSheet?: boolean;
+  syncedAt?: string;
 }
 
 export interface Lead {

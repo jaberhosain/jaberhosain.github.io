@@ -89,6 +89,23 @@ service cloud.firestore {
              (!('projectType' in data) || (data.projectType is string && data.projectType.size() <= 80));
     }
 
+    function isValidGameSession(data) {
+      return data.keys().hasAll(['playerName', 'topic', 'score', 'totalQuestions', 'percentage', 'rankLabel', 'durationSeconds', 'language', 'playedAt']) &&
+             data.keys().hasOnly(['playerName', 'topic', 'score', 'totalQuestions', 'percentage', 'rankLabel', 'durationSeconds', 'language', 'playedAt', 'questionIds', 'syncedToSheet', 'syncedAt']) &&
+             data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 80 &&
+             data.topic is string && (data.topic == 'all' || data.topic == 'purpose' || data.topic == 'visual_color' || data.topic == 'sound') &&
+             data.score is number && data.score >= 0 && data.score <= 50 &&
+             data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 50 &&
+             data.percentage is number && data.percentage >= 0 && data.percentage <= 100 &&
+             data.rankLabel is string && data.rankLabel.size() >= 1 && data.rankLabel.size() <= 120 &&
+             data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 7200 &&
+             data.language is string && (data.language == 'en' || data.language == 'bn' || data.language == 'ar') &&
+             data.playedAt is string && data.playedAt.size() >= 10 && data.playedAt.size() <= 64 &&
+             (!('questionIds' in data) || (data.questionIds is string && data.questionIds.size() <= 400)) &&
+             (!('syncedToSheet' in data) || data.syncedToSheet is bool) &&
+             (!('syncedAt' in data) || (data.syncedAt is string && data.syncedAt.size() <= 64));
+    }
+
     // Portfolio configurations (React App): 'published' and 'design_published' are publicly readable.
     match /portfolio/{docId} {
       allow get: if docId == 'published' || docId == 'design_published' || isAdmin();
@@ -132,6 +149,14 @@ service cloud.firestore {
     match /leads/{leadId} {
       allow create: if isValidId(leadId) && isValidLead(request.resource.data);
       allow get, list, update, delete: if isAdmin();
+    }
+
+    // Quiz / Game player sessions (public validated create; strictly admin-only read, list, update, delete)
+    match /gameSessions/{sessionId} {
+      allow create: if isValidId(sessionId) && isValidGameSession(request.resource.data);
+      allow get, list: if isAdmin();
+      allow update: if isAdmin() && isValidId(sessionId) && isValidGameSession(request.resource.data);
+      allow delete: if isAdmin() && isValidId(sessionId);
     }
 
     // Admin authorization records

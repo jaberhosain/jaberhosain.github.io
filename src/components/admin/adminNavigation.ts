@@ -10,7 +10,8 @@ import {
   Sliders,
   LayoutGrid,
   LayoutDashboard,
-  Trash2
+  Trash2,
+  Gamepad2
 } from 'lucide-react';
 
 export type AdminGroupId =
@@ -22,6 +23,7 @@ export type AdminGroupId =
   | 'media'
   | 'contact-links'
   | 'feedback-leads'
+  | 'game-data'
   | 'theme'
   | 'trash'
   | 'settings';
@@ -132,6 +134,19 @@ export const ADMIN_GROUPS: AdminGroupDef[] = [
       { id: 'leads', label: 'Leads List', desc: 'Private messages from the advice/contact form' },
       { id: 'sheets', label: 'Google Sheets', desc: 'Google Apps Script Web App sync webhook' },
       { id: 'advice-form-text', label: 'Advice Form Text', desc: 'Advice form headings, placeholders & messages' }
+    ]
+  },
+  {
+    id: 'game-data',
+    label: 'Game Data & Sheet',
+    desc: 'Quiz players list, scores & live Google Sheet sync',
+    icon: Gamepad2,
+    subSections: [
+      {
+        id: 'game-data-sheet',
+        label: 'Players & Google Sheet',
+        desc: 'All quiz players, scores, ranks & 1-click Google Sheet sync'
+      }
     ]
   },
   {

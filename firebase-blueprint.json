@@ -309,6 +309,82 @@
         }
       },
       "required": ["email", "role"]
+    },
+    "GameSession": {
+      "title": "GameSession",
+      "description": "Completed MCQ quiz gameplay record storing player name, score, topic, timing, and Google Sheets sync status.",
+      "type": "object",
+      "properties": {
+        "playerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Name entered by the player before starting the quiz."
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["all", "purpose", "visual_color", "sound"],
+          "description": "Quiz topic played."
+        },
+        "score": {
+          "type": "number",
+          "description": "Number of correct answers."
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total number of questions answered in this round."
+        },
+        "percentage": {
+          "type": "number",
+          "description": "Accuracy percentage (0 to 100)."
+        },
+        "rankLabel": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Earned skill rank title."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Elapsed gameplay time in seconds."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "bn", "ar"],
+          "description": "Language used while playing."
+        },
+        "playedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "ISO timestamp when the round completed."
+        },
+        "questionIds": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Comma-separated list of randomized question IDs served in this round."
+        },
+        "syncedToSheet": {
+          "type": "boolean",
+          "description": "Whether this session has been synced to the admin Google Sheet."
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "ISO timestamp of last Google Sheets sync."
+        }
+      },
+      "required": [
+        "playerName",
+        "topic",
+        "score",
+        "totalQuestions",
+        "percentage",
+        "rankLabel",
+        "durationSeconds",
+        "language",
+        "playedAt"
+      ]
     }
   },
   "firestore": {
@@ -335,6 +411,10 @@
     "/leads/{leadId}": {
       "schema": "Lead",
       "description": "Contact form submissions from prospective clients. Anyone can create with valid payload, but only admins can list, read, or delete."
+    },
+    "/gameSessions/{sessionId}": {
+      "schema": "GameSession",
+      "description": "Quiz gameplay logs submitted by players. Anyone can create a validated session record; only verified admins can read, list, update sync status, or delete."
     },
     "/admins/{userId}": {
       "schema": "AdminProfile",

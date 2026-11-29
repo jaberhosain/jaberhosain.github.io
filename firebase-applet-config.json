@@ -1,12 +1,11 @@
 {
-  "projectId": "feisty-aegis-148x0",
-  "appId": "1:142615067158:web:11dc09442f3e859efcd337",
-  "apiKey": "AIzaSyDwtjih37v9c2fkvu4bYlp3KqJVICKbFuk",
-  "authDomain": "feisty-aegis-148x0.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-a32c5f2f-be5a-4739-9992-ab7827b0449a",
-  "storageBucket": "feisty-aegis-148x0.firebasestorage.app",
-  "messagingSenderId": "142615067158",
+  "projectId": "gen-lang-client-0613635401",
+  "appId": "1:222612654172:web:7cd83b3f35845cac5abe99",
+  "apiKey": "AIzaSyDLvJwi2BCL1bv8VFdfDYm3rZWq5P8pnwQ",
+  "authDomain": "gen-lang-client-0613635401.firebaseapp.com",
+  "storageBucket": "gen-lang-client-0613635401.firebasestorage.app",
+  "messagingSenderId": "222612654172",
   "measurementId": "",
-  "oAuthClientId": "142615067158-oaihnu5bsmqr4aadtsdvguag9kh98tqo.apps.googleusercontent.com",
+  "oAuthClientId": "222612654172-rqoc9iac4amjvq4pa5akotda6qfiotic.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
