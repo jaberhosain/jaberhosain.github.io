@@ -15,6 +15,7 @@ import { StudioCursor } from './components/common/StudioCursor';
 import { SmoothScrollEngine } from './components/common/SmoothScrollEngine';
 import { CustomLayersRenderer } from './components/common/CustomLayersRenderer';
 import { AdminQuickBar } from './components/common/AdminQuickBar';
+import { SeoManager } from './components/common/SeoManager';
 import { VideoShowcaseItem, ProjectItem } from './types/portfolio';
 import type { LivePageView } from './components/admin/liveEdit/ThemeLiveEditView';
 
@@ -205,19 +206,22 @@ function MainApp() {
   // On desktop / tablet-landscape, render AdminDashboard
   if (isAdminRoute) {
     return (
-      <Suspense fallback={<AdminLoadingFallback />}>
-        {isMobile ? (
-          <MobileAdminDashboard
-            initialTab={adminInitialTab}
-            onBackToSite={navigateToHome}
-          />
-        ) : (
-          <AdminDashboard
-            initialTab={adminInitialTab}
-            onBackToSite={navigateToHome}
-          />
-        )}
-      </Suspense>
+      <>
+        <SeoManager isAdminRoute={true} />
+        <Suspense fallback={<AdminLoadingFallback />}>
+          {isMobile ? (
+            <MobileAdminDashboard
+              initialTab={adminInitialTab}
+              onBackToSite={navigateToHome}
+            />
+          ) : (
+            <AdminDashboard
+              initialTab={adminInitialTab}
+              onBackToSite={navigateToHome}
+            />
+          )}
+        </Suspense>
+      </>
     );
   }
 
@@ -281,6 +285,7 @@ function MainApp() {
   // PUBLIC WEBSITE
   return (
     <div className="app-shell-canvas relative min-h-screen bg-[#121419] text-[#F4F0E8] flex flex-col font-sans selection:bg-[#E4583B] selection:text-white overflow-x-clip">
+      <SeoManager isAdminRoute={false} />
       {/* Context-Aware Kinetic Studio Cursor (Desktop fine pointers only, idle-sleeping) */}
       <StudioCursor />
 

@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
 import {
   ArrowDown,
   ArrowUpRight,
+  Camera,
+  User,
+  Layers,
   Youtube,
   ExternalLink,
   Play,
@@ -14,6 +17,10 @@ import { resolveAssetUrl } from '../utils/assetUrl';
 import { normalizeDirectImageUrl } from '../lib/imageUrlResolver';
 import { EditableElement } from './common/EditableElement';
 import { StudioSectionShell } from './common/StudioSectionShell';
+
+const HeroSpatialSculpture = lazy(() =>
+  import('./three/HeroSpatialSculpture').then((m) => ({ default: m.HeroSpatialSculpture }))
+);
 
 interface HeroProps {
   onOpenLightbox?: (project: ProjectItem, initialIndex?: number) => void;
@@ -41,6 +48,65 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
   const { portfolio, ui, loc, language } = usePortfolio();
   const { navigateTo, isMultiPageEnabled, focusMode, setFocusMode } = useNavigation();
   const { hero } = portfolio;
+
+  // Interactive right-stage view: 3D Tiltable Portrait | Dual Showreel Deck | Rotatable 3D Camera Optics
+  const [stageMode, setStageMode] = useState<'portrait' | 'deck' | 'sculpture'>('portrait');
+
+  // Smooth rAF-throttled 3D perspective tilt & specular sheen for the profile portrait & showreel stage
+  const stageRef = useRef<HTMLDivElement>(null);
+  const moveRafRef = useRef<number>(0);
+  const pendingCoordsRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const [cardTransform, setCardTransform] = useState({
+    rotX: 0,
+    rotY: 0,
+    glareX: 50,
+    glareY: 50,
+    isHovered: false
+  });
+
+  useEffect(() => {
+    return () => {
+      if (moveRafRef.current) cancelAnimationFrame(moveRafRef.current);
+    };
+  }, []);
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (stageMode === 'sculpture' || !stageRef.current) return;
+    pendingCoordsRef.current = { clientX: e.clientX, clientY: e.clientY };
+    if (moveRafRef.current) return;
+
+    moveRafRef.current = requestAnimationFrame(() => {
+      moveRafRef.current = 0;
+      const coords = pendingCoordsRef.current;
+      const el = stageRef.current;
+      if (!coords || !el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const x = Math.max(0, Math.min(rect.width, coords.clientX - rect.left));
+      const y = Math.max(0, Math.min(rect.height, coords.clientY - rect.top));
+      const normX = (x / rect.width) * 2 - 1;
+      const normY = (y / rect.height) * 2 - 1;
+
+      const maxTilt = 9.5;
+      setCardTransform({
+        rotX: -normY * maxTilt,
+        rotY: normX * maxTilt,
+        glareX: (x / rect.width) * 100,
+        glareY: (y / rect.height) * 100,
+        isHovered: true
+      });
+    });
+  };
+
+  const handleStagePointerLeave = () => {
+    if (moveRafRef.current) {
+      cancelAnimationFrame(moveRafRef.current);
+      moveRafRef.current = 0;
+    }
+    pendingCoordsRef.current = null;
+    setCardTransform({ rotX: 0, rotY: 0, glareX: 50, glareY: 50, isHovered: false });
+  };
 
   // Sculptural two-line name split in English (Title Case + Italic Surname)
   const rawName = (loc(hero.name) || 'MD. Jaber Hosain').trim();
@@ -83,6 +149,16 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
 
   const portraitSrc = resolveAssetUrl(
     normalizeDirectImageUrl(hero.avatarUrl) || '/assets/jabir_profile.png'
+  );
+  const videoThumbSrc = resolveAssetUrl(
+    normalizeDirectImageUrl(
+      featuredVideo?.customThumbnailUrl || featuredVideo?.thumbnailUrl
+    ) || '/assets/jaber_hero.png'
+  );
+  const graphicThumbSrc = resolveAssetUrl(
+    normalizeDirectImageUrl(
+      featuredProject?.coverImage || featuredProject?.galleryImages?.[0]
+    ) || '/assets/jaber_about.png'
   );
 
   const isGraphicSpotlight = focusMode === 'graphic';
@@ -324,84 +400,262 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
             )}
           </div>
 
-          {/* RIGHT COLUMN (5 cols): Dignified Uncluttered Personal Portrait Frame */}
-          <div className="lg:col-span-5">
+          {/* RIGHT COLUMN (5 cols): 3D Interactive Portrait + Showreel Deck + Rotatable 3D Camera Rig */}
+          <div className="lg:col-span-5 flex flex-col gap-3.5">
             <EditableElement
               id="hero.portrait"
-              label="Hero Editorial Portrait"
+              label="Hero Editorial Portrait & 3D Camera Stage"
               as="div"
               className="w-full max-w-[440px] mx-auto lg:ml-auto lg:mr-0"
             >
-              <div className="hero-editorial-portrait-frame relative aspect-[4/5] rounded-[26px] p-2.5 overflow-hidden">
-                <div className="relative w-full h-full rounded-[18px] overflow-hidden bg-[#13151B]">
-                  <img
-                    src={portraitSrc}
-                    alt={formattedName}
-                    referrerPolicy="no-referrer"
-                    loading="eager"
-                    className="w-full h-full object-cover object-top"
-                    onError={(e) => {
-                      const img = e.currentTarget as HTMLImageElement;
-                      const fallback = resolveAssetUrl('/assets/jaber_about.png');
-                      if (img.dataset.fallbackStage === '1') return;
-                      img.dataset.fallbackStage = '1';
-                      img.src = fallback;
-                    }}
-                  />
+              <div
+                ref={stageRef}
+                onPointerMove={handleStagePointerMove}
+                onPointerLeave={handleStagePointerLeave}
+                className="hero-editorial-portrait-frame relative aspect-[4/5] min-h-[400px] rounded-[26px] p-2.5 flex flex-col overflow-hidden transition-transform duration-200 ease-out will-change-transform"
+                style={{
+                  transform:
+                    stageMode !== 'sculpture'
+                      ? `perspective(1100px) rotateX(${cardTransform.rotX.toFixed(2)}deg) rotateY(${cardTransform.rotY.toFixed(2)}deg)`
+                      : undefined
+                }}
+              >
+                {/* MODE 1 (DEFAULT): 3D TILTABLE PROFILE PORTRAIT */}
+                {stageMode === 'portrait' && (
+                  <div className="relative flex-1 rounded-[18px] overflow-hidden bg-[#13151B]">
+                    <img
+                      src={portraitSrc}
+                      alt={formattedName}
+                      referrerPolicy="no-referrer"
+                      loading="eager"
+                      className="w-full h-full object-cover object-top transition-transform duration-500 ease-out"
+                      style={{
+                        transform: cardTransform.isHovered
+                          ? `scale(1.045) translate3d(${(-cardTransform.rotY * 0.45).toFixed(1)}px, ${(cardTransform.rotX * 0.45).toFixed(1)}px, 0)`
+                          : 'scale(1)'
+                      }}
+                      onError={(e) => {
+                        const img = e.currentTarget as HTMLImageElement;
+                        const fallback = resolveAssetUrl('/assets/jaber_about.png');
+                        if (img.dataset.fallbackStage === '1') return;
+                        img.dataset.fallbackStage = '1';
+                        img.src = fallback;
+                      }}
+                    />
 
-                  {/* Subtle Bottom Contrast Scrim */}
-                  <div
-                    className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent pointer-events-none"
-                    aria-hidden="true"
-                  />
+                    {/* Dynamic 3D Specular Light Sheen following pointer */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                      style={{
+                        opacity: cardTransform.isHovered ? 0.28 : 0,
+                        background: `radial-gradient(circle 220px at ${cardTransform.glareX}% ${cardTransform.glareY}%, rgba(255,255,255,0.45), transparent 70%)`
+                      }}
+                    />
 
-                  {/* Minimal Bottom Caption + Single Clean Showreel Action */}
-                  <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="hero-media-overlay-sub text-[11px] font-medium tracking-wide">
-                        {loc(hero.floatingBadgeText) ||
-                          (language === 'bn'
-                            ? 'সিনিয়র ভিডিও এডিটর · ঢাকা'
-                            : 'Senior Video Editor · Dhaka')}
+                    {/* Subtle Bottom Contrast Scrim */}
+                    <div
+                      className="absolute inset-0 bg-gradient-to-t from-black/78 via-black/12 to-transparent pointer-events-none"
+                      aria-hidden="true"
+                    />
+
+                    {/* Minimal Bottom Caption + Single Clean Showreel Action */}
+                    <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="hero-media-overlay-sub text-[11px] font-medium tracking-wide">
+                          {loc(hero.floatingBadgeText) ||
+                            (language === 'bn'
+                              ? 'সিনিয়র ভিডিও এডিটর · ঢাকা'
+                              : 'Senior Video Editor · Dhaka')}
+                        </div>
+                        <div className="hero-media-overlay-title font-display text-sm sm:text-base font-semibold truncate mt-0.5">
+                          {formattedName}
+                        </div>
                       </div>
-                      <div className="hero-media-overlay-title font-display text-sm sm:text-base font-semibold truncate mt-0.5">
-                        {formattedName}
-                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleFocalWorkAction}
+                        aria-label={
+                          isGraphicSpotlight
+                            ? language === 'bn'
+                              ? 'পোস্টার দেখুন'
+                              : 'Inspect featured poster'
+                            : language === 'bn'
+                            ? 'শোরিল প্লে করুন'
+                            : 'Play featured showreel'
+                        }
+                        title={
+                          isGraphicSpotlight
+                            ? language === 'bn'
+                              ? 'পোস্টার প্রিভিউ'
+                              : 'Inspect Poster'
+                            : language === 'bn'
+                            ? 'শোরিল দেখুন'
+                            : 'Watch Showreel'
+                        }
+                        className="hero-media-overlay-title w-11 h-11 rounded-full bg-[#E4583B] hover:bg-[#D0492D] flex items-center justify-center shadow-lg transition-transform hover:scale-105 shrink-0 cursor-pointer"
+                      >
+                        {isGraphicSpotlight ? (
+                          <Images className="w-4 h-4" />
+                        ) : (
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        )}
+                      </button>
                     </div>
+                  </div>
+                )}
+
+                {/* MODE 2: 3D TILTABLE DUAL SHOWREEL & POSTER DECK */}
+                {stageMode === 'deck' && (
+                  <div className="relative flex-1 rounded-[18px] overflow-hidden grid grid-rows-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (featuredVideo && onOpenVideo) {
+                          onOpenVideo(featuredVideo);
+                        } else {
+                          navigateTo('videos');
+                        }
+                      }}
+                      className="group relative rounded-[14px] overflow-hidden bg-[#12141A] text-left cursor-pointer"
+                    >
+                      <img
+                        src={videoThumbSrc}
+                        alt="Featured video editing showreel"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-black/10" />
+                      <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="hero-media-overlay-sub text-[11px] font-medium block">
+                            {language === 'bn' ? '০১ · ভিডিও এডিটিং' : '01 · Video & Motion'}
+                          </span>
+                          <span className="hero-media-overlay-title text-sm font-semibold truncate block mt-0.5">
+                            {loc(featuredVideo?.title) || 'Watch Featured Showreel'}
+                          </span>
+                        </div>
+                        <span className="hero-media-overlay-title w-9 h-9 rounded-full bg-[#E4583B] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        </span>
+                      </div>
+                    </button>
 
                     <button
                       type="button"
-                      onClick={handleFocalWorkAction}
-                      aria-label={
-                        isGraphicSpotlight
-                          ? language === 'bn'
-                            ? 'পোস্টার দেখুন'
-                            : 'Inspect featured poster'
-                          : language === 'bn'
-                          ? 'শোরিল প্লে করুন'
-                          : 'Play featured showreel'
-                      }
-                      title={
-                        isGraphicSpotlight
-                          ? language === 'bn'
-                            ? 'পোস্টার প্রিভিউ'
-                            : 'Inspect Poster'
-                          : language === 'bn'
-                          ? 'শোরিল দেখুন'
-                          : 'Watch Showreel'
-                      }
-                      className="hero-media-overlay-title w-11 h-11 rounded-full bg-[#E4583B] hover:bg-[#D0492D] flex items-center justify-center shadow-lg transition-transform hover:scale-105 shrink-0 cursor-pointer"
+                      onClick={() => {
+                        if (featuredProject && onOpenLightbox) {
+                          onOpenLightbox(featuredProject, 0);
+                        } else {
+                          navigateTo('design');
+                        }
+                      }}
+                      className="group relative rounded-[14px] overflow-hidden bg-[#12141A] text-left cursor-pointer"
                     >
-                      {isGraphicSpotlight ? (
-                        <Images className="w-4 h-4" />
-                      ) : (
-                        <Play className="w-4 h-4 fill-current ml-0.5" />
-                      )}
+                      <img
+                        src={graphicThumbSrc}
+                        alt="Featured graphic poster campaign"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-black/10" />
+                      <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="hero-media-overlay-sub text-[11px] font-medium block">
+                            {language === 'bn' ? '০২ · গ্রাফিক ডিজাইন' : '02 · Graphic & Posters'}
+                          </span>
+                          <span className="hero-media-overlay-title text-sm font-semibold truncate block mt-0.5">
+                            {loc(featuredProject?.title) || 'Explore Poster Series'}
+                          </span>
+                        </div>
+                        <span className="hero-media-overlay-title w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 group-hover:bg-[#E4583B] group-hover:border-[#E4583B] transition-colors">
+                          <ArrowUpRight className="w-4 h-4" />
+                        </span>
+                      </div>
                     </button>
                   </div>
-                </div>
+                )}
+
+                {/* MODE 3: INTERACTIVE ROTATABLE 3D CINEMA CAMERA & OPTICS SCULPTURE */}
+                {stageMode === 'sculpture' && (
+                  <div className="relative flex-1 rounded-[18px] overflow-hidden bg-[#0E1015]">
+                    <Suspense
+                      fallback={
+                        <div className="w-full h-full flex items-center justify-center">
+                          <div className="w-7 h-7 rounded-full border-2 border-white/20 border-t-[#E4583B] animate-spin" />
+                        </div>
+                      }
+                    >
+                      <HeroSpatialSculpture className="w-full h-full" />
+                    </Suspense>
+                    <div className="absolute top-3 left-4 right-4 flex items-center justify-between text-[11px] pointer-events-none">
+                      <span className="hero-media-overlay-sub">
+                        {language === 'bn'
+                          ? 'ড্র্যাগ করে ৩D ক্যামেরা ঘোরান'
+                          : 'Drag to rotate 3D camera rig'}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </EditableElement>
+
+            {/* Clean Stage Mode Switcher directly under the Portrait Frame */}
+            <div className="w-full max-w-[440px] mx-auto lg:ml-auto lg:mr-0 flex items-center justify-between gap-3">
+              <div className="hero-editorial-rail inline-flex items-center gap-1 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setStageMode('portrait')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    stageMode === 'portrait'
+                      ? 'hero-editorial-stage-btn-active font-semibold'
+                      : 'hero-editorial-rail-btn'
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  <span>{language === 'bn' ? 'পোর্ট্রেট' : 'Portrait'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStageMode('deck')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    stageMode === 'deck'
+                      ? 'hero-editorial-stage-btn-active font-semibold'
+                      : 'hero-editorial-rail-btn'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  <span>{language === 'bn' ? 'শোরিল ডেক' : 'Showreel'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStageMode('sculpture')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    stageMode === 'sculpture'
+                      ? 'hero-editorial-stage-btn-active font-semibold'
+                      : 'hero-editorial-rail-btn'
+                  }`}
+                >
+                  <Camera className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  <span>{language === 'bn' ? '৩D ক্যামেরা' : '3D Camera'}</span>
+                </button>
+              </div>
+
+              <span className="hero-editorial-kicker hidden sm:inline text-[11px] tabular-nums">
+                {stageMode === 'portrait'
+                  ? language === 'bn'
+                    ? '০১ / ৩D ছবি'
+                    : '01 / 3D Portrait'
+                  : stageMode === 'deck'
+                  ? language === 'bn'
+                    ? '০২ / শোরিল'
+                    : '02 / Folio'
+                  : language === 'bn'
+                  ? '০৩ / ৩D ক্যামেরা'
+                  : '03 / 3D Camera'}
+              </span>
+            </div>
           </div>
         </div>
 
