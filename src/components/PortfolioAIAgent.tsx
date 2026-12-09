@@ -6,7 +6,8 @@ import {
   ArrowUpRight,
   ExternalLink,
   ChevronDown,
-  Loader2
+  Loader2,
+  CheckCircle2
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { useNavigation } from '../context/NavigationContext';
@@ -18,12 +19,20 @@ import {
   generateLocalPortfolioReply,
   inferAgentActions
 } from '../lib/portfolioAgentEngine';
+import {
+  attachVisitorContactToQuestion,
+  getMergedChatbotKnowledge,
+  logUnansweredQuestion
+} from '../lib/chatbotKnowledgeService';
+import { UnansweredQuestionRecord } from '../types/portfolio';
 
 interface ChatMessage {
   id: string;
   role: 'assistant' | 'user';
   text: string;
   actions?: AgentAction[];
+  unansweredRecord?: UnansweredQuestionRecord;
+  contactSaved?: boolean;
 }
 
 function renderFormattedText(text: string): React.ReactNode {
@@ -140,6 +149,26 @@ export const PortfolioAIAgent: React.FC = () => {
           'Contact info & expected salary'
         ];
 
+  const [contactDrafts, setContactDrafts] = useState<Record<string, string>>({});
+  const [savingContactId, setSavingContactId] = useState<string | null>(null);
+
+  const handleSaveVisitorContact = async (msgId: string, record: UnansweredQuestionRecord) => {
+    const val = (contactDrafts[msgId] || '').trim();
+    if (!val || savingContactId === msgId) return;
+    setSavingContactId(msgId);
+    try {
+      const updated = await attachVisitorContactToQuestion(record, val);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId ? { ...m, unansweredRecord: updated, contactSaved: true } : m
+        )
+      );
+      setContactDrafts((prev) => ({ ...prev, [msgId]: '' }));
+    } finally {
+      setSavingContactId(null);
+    }
+  };
+
   const sendMessage = async (rawText: string) => {
     const trimmed = rawText.trim();
     if (!trimmed || isLoading) return;
@@ -156,12 +185,18 @@ export const PortfolioAIAgent: React.FC = () => {
     setIsLoading(true);
 
     const detectedLang = detectQueryLanguage(trimmed, language);
+    const activeKnowledge = getMergedChatbotKnowledge(portfolio.chatbotKnowledge).filter(
+      (k) => k.enabled !== false
+    );
+    const autoLogAllowed = portfolio.chatbotSettings?.allowAutoLogUnanswered !== false;
 
     try {
       const isStaticHost =
         typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
 
       let replyText = '';
+      let isUnanswered = false;
+      let normalizedTopic: string | undefined;
 
       if (!isStaticHost) {
         const res = await fetch('/api/agent/chat', {
@@ -174,7 +209,9 @@ export const PortfolioAIAgent: React.FC = () => {
               role: m.role,
               text: m.text
             })),
-            portfolioSummary: buildPortfolioKnowledgeSummary(portfolio)
+            portfolioSummary: buildPortfolioKnowledgeSummary(portfolio),
+            knowledgeEntries: activeKnowledge,
+            customInstructions: portfolio.chatbotSettings?.customInstructions || ''
           }),
           signal: AbortSignal.timeout(24000)
         });
@@ -184,11 +221,24 @@ export const PortfolioAIAgent: React.FC = () => {
           const data = await res.json();
           if (data?.reply && typeof data.reply === 'string') {
             replyText = data.reply.trim();
+            isUnanswered = Boolean(data.isUnanswered);
+            if (typeof data.normalizedTopic === 'string' && data.normalizedTopic.trim()) {
+              normalizedTopic = data.normalizedTopic.trim();
+            }
           }
         }
       }
 
       if (replyText) {
+        let loggedRecord: UnansweredQuestionRecord | undefined;
+        if (isUnanswered && autoLogAllowed) {
+          loggedRecord = await logUnansweredQuestion({
+            question: trimmed,
+            language: detectedLang,
+            suggestedTopic: normalizedTopic,
+            relatedInfoShared: replyText
+          });
+        }
         const actions = inferAgentActions(trimmed, replyText, portfolio, detectedLang);
         setMessages((prev) => [
           ...prev,
@@ -196,32 +246,53 @@ export const PortfolioAIAgent: React.FC = () => {
             id: `bot-${Date.now()}`,
             role: 'assistant',
             text: replyText,
-            actions
+            actions,
+            ...(loggedRecord ? { unansweredRecord: loggedRecord } : {})
           }
         ]);
       } else {
-        // Seamless CV + Portfolio local intelligence (used on github.io & offline fallback)
+        // Seamless CV + Portfolio + Knowledge Base local intelligence (used on github.io & offline fallback)
         const fallback = generateLocalPortfolioReply(trimmed, portfolio, detectedLang, updatedHistory);
+        let loggedRecord: UnansweredQuestionRecord | undefined;
+        if (fallback.isUnanswered && autoLogAllowed) {
+          loggedRecord = await logUnansweredQuestion({
+            question: trimmed,
+            language: detectedLang,
+            suggestedTopic: fallback.normalizedTopic,
+            relatedInfoShared: fallback.text
+          });
+        }
         setMessages((prev) => [
           ...prev,
           {
             id: `bot-${Date.now()}`,
             role: 'assistant',
             text: fallback.text,
-            actions: fallback.actions
+            actions: fallback.actions,
+            ...(loggedRecord ? { unansweredRecord: loggedRecord } : {})
           }
         ]);
       }
     } catch {
       // Never break — use local CV + portfolio intelligence engine
       const fallback = generateLocalPortfolioReply(trimmed, portfolio, detectedLang, updatedHistory);
+      let loggedRecord: UnansweredQuestionRecord | undefined;
+      if (fallback.isUnanswered && autoLogAllowed) {
+        loggedRecord = await logUnansweredQuestion({
+          question: trimmed,
+          language: detectedLang,
+          suggestedTopic: fallback.normalizedTopic,
+          relatedInfoShared: fallback.text
+        });
+      }
       setMessages((prev) => [
         ...prev,
         {
           id: `bot-${Date.now()}`,
           role: 'assistant',
           text: fallback.text,
-          actions: fallback.actions
+          actions: fallback.actions,
+          ...(loggedRecord ? { unansweredRecord: loggedRecord } : {})
         }
       ]);
     } finally {
@@ -307,6 +378,63 @@ export const PortfolioAIAgent: React.FC = () => {
                 >
                   {renderFormattedText(msg.text)}
                 </div>
+
+                {/* Optional visitor contact capture when an unanswered question was queued for Jaber */}
+                {msg.role === 'assistant' && msg.unansweredRecord && (
+                  <div className="mt-2 w-full max-w-[92%]">
+                    {msg.contactSaved ? (
+                      <div className="px-3 py-2 rounded-xl glass-showcase-inner border border-emerald-500/30 text-[11px] text-emerald-300 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {msg.unansweredRecord.language === 'bn'
+                            ? 'ধন্যবাদ! আপনার যোগাযোগ জাবিরের কাছে পৌঁছে গেছে।'
+                            : msg.unansweredRecord.language === 'ar'
+                            ? 'شكراً! تم حفظ وسيلة التواصل للرد عليك.'
+                            : 'Saved! Jaber will reach out once he answers.'}
+                        </span>
+                      </div>
+                    ) : (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (msg.unansweredRecord) {
+                            handleSaveVisitorContact(msg.id, msg.unansweredRecord);
+                          }
+                        }}
+                        className="p-2 rounded-xl glass-showcase-inner border border-white/[0.08] flex items-center gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          value={contactDrafts[msg.id] || ''}
+                          onChange={(e) =>
+                            setContactDrafts((prev) => ({ ...prev, [msg.id]: e.target.value }))
+                          }
+                          placeholder={
+                            msg.unansweredRecord.language === 'bn'
+                              ? 'ইমেইল / WhatsApp / Telegram (ঐচ্ছিক)...'
+                              : msg.unansweredRecord.language === 'ar'
+                              ? 'البريد أو واتساب (اختياري)...'
+                              : 'Email / WhatsApp / Telegram (optional)...'
+                          }
+                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/[0.08] text-[11px] text-[#F4F0E8] placeholder-[#A7A298]/60 focus:border-[#E4583B]/60 focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!(contactDrafts[msg.id] || '').trim() || savingContactId === msg.id}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#E4583B] hover:bg-[#D0492D] text-white text-[11px] font-medium whitespace-nowrap disabled:opacity-40 cursor-pointer shrink-0"
+                        >
+                          {savingContactId === msg.id
+                            ? '...'
+                            : msg.unansweredRecord.language === 'bn'
+                            ? 'জমা দিন'
+                            : msg.unansweredRecord.language === 'ar'
+                            ? 'حفظ'
+                            : 'Notify Me'}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
 
                 {/* Contextual Action Buttons */}
                 {msg.role === 'assistant' && msg.actions && msg.actions.length > 0 && (

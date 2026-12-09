@@ -91,9 +91,11 @@ import { AdminEmberGate } from './AdminEmberGate';
 import { AdminOverviewPanel } from './AdminOverviewPanel';
 import { RecycleBinPanel } from './RecycleBinPanel';
 import { GameDataPanel } from './GameDataPanel';
+import { ChatbotAdminPanel } from './ChatbotAdminPanel';
 
 export type AdminTabId =
   | 'overview'
+  | 'ai-chatbot'
   | 'game-data'
   | 'trash'
   | 'theme'
@@ -116,6 +118,7 @@ export type AdminTabId =
 
 const VALID_ADMIN_TABS: AdminTabId[] = [
   'overview',
+  'ai-chatbot',
   'game-data',
   'trash',
   'theme',
@@ -142,6 +145,8 @@ export const getGroupFromTab = (tab: string): AdminGroupId => {
   switch (tab) {
     case 'overview':
       return 'overview';
+    case 'ai-chatbot':
+      return 'ai-chatbot';
     case 'game-data':
       return 'game-data';
     case 'trash':
@@ -181,6 +186,7 @@ export const getGroupFromTab = (tab: string): AdminGroupId => {
 export const getTabFromSubSection = (subId: string): AdminTabId => {
   switch (subId) {
     case 'overview-home': return 'overview';
+    case 'ai-chatbot-manager': return 'ai-chatbot';
     case 'game-data-sheet': return 'game-data';
     case 'trash-bin': return 'trash';
     case 'hero': return 'hero';
@@ -1406,6 +1412,9 @@ function doPost(e) {
               leadsCount={leads.length}
             />
           )}
+
+          {/* TAB: AI CHATBOT & KNOWLEDGE BASE */}
+          {activeTab === 'ai-chatbot' && <ChatbotAdminPanel onToast={showToast} />}
 
           {/* TAB: GAME DATA & GOOGLE SHEET */}
           {activeTab === 'game-data' && <GameDataPanel onToast={showToast} />}

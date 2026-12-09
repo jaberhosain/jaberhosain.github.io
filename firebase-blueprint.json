@@ -385,6 +385,67 @@
         "language",
         "playedAt"
       ]
+    },
+    "UnansweredQuestion": {
+      "title": "UnansweredQuestion",
+      "description": "Visitor question that the AI Chatbot could not answer from CV, portfolio data, or approved Knowledge Base, stored for admin review and training.",
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000,
+          "description": "Original visitor question text."
+        },
+        "normalizedTopic": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Normalized topic label for grouping repeated questions."
+        },
+        "clusterKey": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Deterministic slug key for clustering similar questions."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "bn", "ar"],
+          "description": "Detected language of the visitor query."
+        },
+        "askedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "ISO timestamp when question was asked."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "answered", "dismissed"],
+          "description": "Moderation status before being taught to the Knowledge Base."
+        },
+        "visitorContact": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Optional email, phone, WhatsApp, or Telegram left by the visitor."
+        },
+        "visitorName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional name provided by the visitor."
+        },
+        "adminAnswer": {
+          "type": "string",
+          "maxLength": 3000,
+          "description": "Official answer approved by admin."
+        },
+        "answeredAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "ISO timestamp when admin answered the question."
+        }
+      },
+      "required": ["question", "normalizedTopic", "clusterKey", "language", "askedAt", "status"]
     }
   },
   "firestore": {
@@ -415,6 +476,10 @@
     "/gameSessions/{sessionId}": {
       "schema": "GameSession",
       "description": "Quiz gameplay logs submitted by players. Anyone can create a validated session record; only verified admins can read, list, update sync status, or delete."
+    },
+    "/unanswered_questions/{questionId}": {
+      "schema": "UnansweredQuestion",
+      "description": "Pending questions submitted by the AI portfolio assistant when an exact answer is unavailable. Public can submit validated pending questions; only verified admins can read, list, answer, or delete."
     },
     "/admins/{userId}": {
       "schema": "AdminProfile",

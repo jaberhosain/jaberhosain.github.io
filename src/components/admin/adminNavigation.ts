@@ -11,7 +11,8 @@ import {
   LayoutGrid,
   LayoutDashboard,
   Trash2,
-  Gamepad2
+  Gamepad2,
+  Bot
 } from 'lucide-react';
 
 export type AdminGroupId =
@@ -23,6 +24,7 @@ export type AdminGroupId =
   | 'media'
   | 'contact-links'
   | 'feedback-leads'
+  | 'ai-chatbot'
   | 'game-data'
   | 'theme'
   | 'trash'
@@ -134,6 +136,19 @@ export const ADMIN_GROUPS: AdminGroupDef[] = [
       { id: 'leads', label: 'Leads List', desc: 'Private messages from the advice/contact form' },
       { id: 'sheets', label: 'Google Sheets', desc: 'Google Apps Script Web App sync webhook' },
       { id: 'advice-form-text', label: 'Advice Form Text', desc: 'Advice form headings, placeholders & messages' }
+    ]
+  },
+  {
+    id: 'ai-chatbot',
+    label: 'AI Chatbot',
+    desc: 'Pending unanswered questions, clusters & knowledge base',
+    icon: Bot,
+    subSections: [
+      {
+        id: 'ai-chatbot-manager',
+        label: 'Questions & Knowledge Base',
+        desc: 'Answer pending questions, view clusters, edit Q&As & system prompt'
+      }
     ]
   },
   {

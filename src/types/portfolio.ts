@@ -359,11 +359,50 @@ export interface PortfolioConfig {
   footerConfig?: FooterConfig;
   googleSheetWebhookUrl?: string;
   gameSheetConfig?: GameSheetConfig;
+  chatbotKnowledge?: ChatbotKnowledgeItem[];
+  chatbotSettings?: ChatbotSettings;
   theme?: ThemeConfig;
   branding?: SiteBranding;
   contact?: ContactInfo;
   updatedAt: string;
   publishedAt?: string;
+}
+
+export interface ChatbotKnowledgeItem {
+  id: string;
+  question: string;
+  answer: string;
+  category?: string;
+  tags?: string[];
+  language?: Language | 'all';
+  enabled: boolean;
+  source: 'admin' | 'learned_from_question' | 'default';
+  linkedQuestionId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatbotSettings {
+  customInstructions?: string;
+  allowAutoLogUnanswered?: boolean;
+  updatedAt?: string;
+}
+
+export interface UnansweredQuestionRecord {
+  id: string;
+  question: string;
+  normalizedTopic: string;
+  clusterKey: string;
+  language: Language;
+  askedAt: string;
+  status: 'pending' | 'answered' | 'dismissed';
+  visitorContact?: string;
+  visitorName?: string;
+  relatedInfoShared?: string;
+  adminAnswer?: string;
+  answeredAt?: string;
+  learnedEntryId?: string;
+  storageBacking?: 'unanswered_questions' | 'leads_bridge' | 'local';
 }
 
 export interface GameSheetConfig {

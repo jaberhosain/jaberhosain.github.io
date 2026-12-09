@@ -1225,10 +1225,12 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
     try {
       const q = query(collection(db, 'leads'), orderBy('createdAt', 'desc'));
       const snap = await getDocs(q);
-      return snap.docs.map(d => ({
-        id: d.id,
-        ...(d.data() as Omit<Lead, 'id'>)
-      }));
+      return snap.docs
+        .map(d => ({
+          id: d.id,
+          ...(d.data() as Omit<Lead, 'id'>)
+        }))
+        .filter(lead => lead.projectType !== '__chatbot_unanswered__');
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, 'leads');
       return [];

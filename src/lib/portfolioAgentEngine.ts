@@ -1,6 +1,7 @@
-import { PortfolioConfig, Language, LocalizedText } from '../types/portfolio';
+import { PortfolioConfig, Language, LocalizedText, ChatbotKnowledgeItem } from '../types/portfolio';
 import { JABER_CV_DATA } from '../data/jaberCvData';
 import { resolveAssetUrl } from '../utils/assetUrl';
+import { getMergedChatbotKnowledge, inferQuestionCluster } from './chatbotKnowledgeService';
 
 export interface AgentAction {
   label: string;
@@ -11,6 +12,8 @@ export interface AgentAction {
 export interface AgentReply {
   text: string;
   actions?: AgentAction[];
+  isUnanswered?: boolean;
+  normalizedTopic?: string;
 }
 
 export interface ConversationTurn {
@@ -180,7 +183,9 @@ export function inferAgentActions(
       combined
     );
   const isUnknown =
-    /আপাতত আমি জানি না|don't currently know|don't know about that|لا أعرف حالياً/.test(replyText.toLowerCase());
+    /জানি না|নির্দিষ্ট তথ্য নেই|জাবিরকে জানিয়ে রাখছি|জানিয়ে রাখছি|letting jaber know|don't currently know|don't know about that|don't have exact details|don't have specific details|لا أعرف حالياً/.test(
+      replyText.toLowerCase()
+    );
 
   if (isUnknown) {
     return [
@@ -309,10 +314,10 @@ function detectMatchingTopics(q: string): TopicId[] {
   if (/website|site|পেইজ|পেজ|কি কি আছে|কী কী আছে|features|3d|থ্রিডি|section|সেকশন|সর্বমোট|কয়টা প্রজেক্ট|কয়টা কাজ/.test(q)) {
     topics.push('website_overview');
   }
-  if (/workflow|process|how.*work|কীভাবে কাজ করে|ধাপ|প্রসেস|সময় লাগে|turnaround|delivery/.test(q)) {
+  if (/workflow|process|how.*work|কীভাবে কাজ করে|ধাপ|প্রসেস|সময় লাগে|turnaround|delivery|করাতে চাইলে|কাজ করাব|কাজ দিতে|hire|order/.test(q)) {
     topics.push('workflow_process');
   }
-  if (/\bcv\b|resume|biodata|profile|overview|who is|about jaber|জাবের কে|সম্পর্কে|বায়োডাটা|সিভি|পরিচিতি|من هو|سيرة/.test(q)) {
+  if (/\bcv\b|resume|biodata|profile|overview|who is|about jaber|tell me about him|what does he do|কি করে|কী করে|ki kore|ki niye kaj|জাবের কে|সম্পর্কে|বায়োডাটা|সিভি|পরিচিতি|من هو|سيرة/.test(q)) {
     topics.push('cv_overview');
   }
   if (/experience|work history|job history|hostel|al manar|as-sunnah|sunnah|year|অভিজ্ঞতা|কোথায় কাজ|চাকরি|হোস্টেল|মানার|সুন্নাহ|خبرة/.test(q)) {
@@ -324,10 +329,10 @@ function detectMatchingTopics(q: string): TopicId[] {
   if (/training|course|certificate|certification|bismillah|satarkul|small business|ট্রেনিং|প্রশিক্ষণ|কোর্স|সার্টিফিকেট|বিসমিল্লাহ|تدريب/.test(q)) {
     topics.push('training');
   }
-  if (/salary|expected|beton|tk|taka|district|country|abroad|prefer|job category|hire|looking for|price|pricing|budget|charge|rate|খরচ|বাজেট|চার্জ|চাকরি চায়|বেতন|স্যালারি|কত টাকা|জেলা|দেশ|কোম্পানি|পছন্দ|বেতন কত|راتب/.test(q)) {
+  if (/salary|expected|beton|tk|taka|district|country|abroad|prefer|job category|looking for|price|pricing|budget|charge|rate|রেট কেমন|রেট|দাম কেমন|খরচ|বাজেট|চার্জ|চাকরি চায়|বেতন|স্যালারি|কত টাকা|জেলা|দেশ|কোম্পানি|পছন্দ|বেতন কত|راتب/.test(q)) {
     topics.push('career_salary');
   }
-  if (/video|edit|premiere|after effects|motion|reel|short|documentary|vimeo|youtube|ভিডিও|এডিট|প্রিমিয়ার|আফটার ইফেক্ট|মোশন|রিল|فيديو|مونتاج/.test(q)) {
+  if (/video|edit|premiere|after effects|motion|reel|short|documentary|vimeo|youtube|ভিডিও|এডিট|প্রিমিয়ার|আফটার ইফ্ট|আফটার ইফেক্ট|মোশন|রিল|فيديو|مونتاج/.test(q)) {
     topics.push('video');
   }
   if (/graphic|design|poster|behance|thumbnail|brand|logo|photoshop|illustrator|canva|banner|creative|গ্রাফিক|ডিজাইন|পোস্টার|বিহান্স|বিহ্যান্স|ফটোশপ|ইলাস্ট্রেটর|ব্যানার|লোগো|تصميم|جرافيك/.test(q)) {
@@ -423,6 +428,55 @@ function checkCloseRelatedTopic(q: string, lang: Language): string | null {
   return null;
 }
 
+function normalizeKbTokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[?!.,:;'"()\[\]{}/\\|]+/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !['the', 'is', 'are', 'and', 'for', 'how', 'what', 'about', 'can', 'কী', 'কি', 'ও', 'তার', 'জন্য', 'কেমন', 'হয়', 'করে'].includes(w));
+}
+
+function matchApprovedKnowledgeBase(
+  query: string,
+  entries: ChatbotKnowledgeItem[]
+): ChatbotKnowledgeItem | null {
+  const qLower = query.trim().toLowerCase();
+  const qTokens = normalizeKbTokens(query);
+  if (qTokens.length === 0) return null;
+
+  let bestEntry: ChatbotKnowledgeItem | null = null;
+  let bestScore = 0;
+
+  for (const entry of entries) {
+    if (!entry || entry.enabled === false || !entry.answer?.trim()) continue;
+    // Prefer admin-taught entries over starter defaults if they directly match
+    const weightBoost = entry.source === 'learned_from_question' || entry.source === 'admin' ? 1.45 : 0.85;
+    const targetText = `${entry.question || ''} ${(entry.tags || []).join(' ')} ${entry.category || ''}`.toLowerCase();
+    const entryTokens = normalizeKbTokens(`${entry.question || ''} ${(entry.tags || []).join(' ')}`);
+
+    if (targetText.includes(qLower) && qLower.length >= 6) {
+      return entry;
+    }
+
+    let overlap = 0;
+    for (const qt of qTokens) {
+      if (entryTokens.some((et) => et === qt || et.includes(qt) || qt.includes(et))) {
+        overlap += 1;
+      }
+    }
+
+    const ratio = overlap / Math.max(1, qTokens.length);
+    const score = (overlap >= 2 || ratio >= 0.45) ? overlap * weightBoost + ratio : 0;
+
+    if (score > bestScore && score >= 1.6) {
+      bestScore = score;
+      bestEntry = entry;
+    }
+  }
+
+  return bestEntry;
+}
+
 /**
  * Built-in local portfolio & CV intelligence engine so the AI Agent works
  * accurately, warmly, and contextually everywhere — including static GitHub Pages.
@@ -435,6 +489,21 @@ export function generateLocalPortfolioReply(
 ): AgentReply {
   const lang = detectQueryLanguage(query, siteLang);
   const q = query.trim().toLowerCase();
+
+  const kbEntries = getMergedChatbotKnowledge(portfolio.chatbotKnowledge);
+  // Check custom/learned KB items first so newly approved Admin Q&As override generic answers
+  const customOrLearnedMatch = matchApprovedKnowledgeBase(
+    query,
+    kbEntries.filter((e) => e.source === 'learned_from_question' || e.source === 'admin')
+  );
+  if (customOrLearnedMatch) {
+    const replyText = customOrLearnedMatch.answer.trim();
+    return {
+      text: replyText,
+      actions: inferAgentActions(query, replyText, portfolio, lang),
+      isUnanswered: false
+    };
+  }
 
   const name = pickLoc(portfolio.hero?.name, lang) || (lang === 'bn' ? JABER_CV_DATA.fullNameBn : JABER_CV_DATA.fullName);
   const email = portfolio.contact?.email || JABER_CV_DATA.contact.emails[0];
@@ -684,25 +753,53 @@ export function generateLocalPortfolioReply(
     };
   }
 
-  // Check if the query is close/related to Jaber's domain so we give an approximate idea
-  const closeReply = checkCloseRelatedTopic(q, lang);
-  if (closeReply) {
+  // Check starter/default Knowledge Base entries if rule-based topics didn't match directly
+  const defaultKbMatch = matchApprovedKnowledgeBase(
+    query,
+    kbEntries.filter((e) => e.source === 'default')
+  );
+  if (defaultKbMatch) {
+    const replyText = defaultKbMatch.answer.trim();
     return {
-      text: closeReply,
-      actions: inferAgentActions(query, closeReply, portfolio, lang)
+      text: replyText,
+      actions: inferAgentActions(query, replyText, portfolio, lang),
+      isUnanswered: false
     };
   }
 
-  // Strictly out-of-scope query fallback — calm, helpful, never repetitive "দুঃখিত"
+  // Check if the query is close/related to Jaber's domain so we share what IS known first,
+  // then log the exact gap for Jaber to answer cleanly.
+  const closeReply = checkCloseRelatedTopic(q, lang);
+  const { normalizedTopic } = inferQuestionCluster(query);
+
+  if (closeReply) {
+    const handoffTail =
+      lang === 'bn'
+        ? '\n\nএই বিষয়ে আমার কাছে এখনই নির্দিষ্ট তথ্য নেই, আমি জাবিরকে জানিয়ে রাখছি, উনি উত্তর দিলে আপনি জানতে পারবেন। চাইলে আপনার যোগাযোগ দিয়ে যেতে পারেন।'
+        : lang === 'ar'
+        ? '\n\nليست لدي تفاصيل دقيقة إضافية حول هذا الأمر حالياً، وسأبلغ جابر بسؤالك ليجيبك عند توفره. يمكنك ترك وسيلة تواصل إذا رغبت.'
+        : "\n\nI don't have more exact details on this specific question right now, so I'm letting Jaber know—once he replies, it will be available here. Feel free to leave your contact details if you'd like a direct reply.";
+    const combinedClose = `${closeReply}${handoffTail}`;
+    return {
+      text: combinedClose,
+      actions: inferAgentActions(query, combinedClose, portfolio, lang),
+      isUnanswered: true,
+      normalizedTopic
+    };
+  }
+
+  // Unanswered fallback — share relevant overview briefly + polite handoff to Jaber
   const unknownText =
     lang === 'bn'
-      ? `আপনি সম্ভবত পোর্টফোলিওর বাইরের একটি নির্দিষ্ট বিষয় জানতে চেয়েছেন—এই মুহূর্তে আমার কাছে এই নির্দিষ্ট তথ্যটি সংরক্ষিত নেই।\n\nতবে ওয়েবসাইট ও সিভি বিশ্লেষণ করে আমি জাবেরের **${videoCount}টি ভিডিও প্রজেক্ট**, **${graphicProjects.length}টি গ্রাফিক ডিজাইন গ্রুপ**, **১.১ বছরের কাজের অভিজ্ঞতা**, **আলিম/দাখিল রেজাল্ট**, **সফটওয়্যার ও AI স্কিল** কিংবা **যোগাযোগ ও বেতন** নিয়ে বিস্তারিত তথ্য দিতে পারব—কোনটি জানতে চান?`
+      ? `জাবের মূলত একজন সিনিয়র ভিডিও এডিটর (নগর টেক আইটি) এবং গ্রাফিক ডিজাইনার, যিনি ওয়েবসাইটে থাকা ${videoCount}টি ভিডিও ও ${graphicProjects.length}টি ডিজাইন প্রজেক্ট নিয়ে কাজ করছেন।\n\nতবে এই বিষয়ে আমার কাছে এখনই নির্দিষ্ট তথ্য নেই, আমি জাবিরকে জানিয়ে রাখছি, উনি উত্তর দিলে আপনি জানতে পারবেন। চাইলে আপনার যোগাযোগ দিয়ে যেতে পারেন।`
       : lang === 'ar'
-      ? `هذه المعلومة المحددة غير متوفرة لدي حالياً خارج نطاق السيرة الذاتية ومعرض الأعمال. يمكنني تزويدك بتفاصيل دقيقة حول **${videoCount} فيديو** و **${graphicProjects.length} مشاريع تصميم** وخبرات جابر العملية ومؤهلاته وكيفية التواصل معه.`
-      : `I don't have that exact external detail stored here right now. Based on Jaber's live website and CV, I can give you deep details on his **${videoCount} video edits**, **${graphicProjects.length} graphic design groups**, **1.1 years of experience**, **education results**, **Adobe & AI tools**, or **hiring/contact details**—what would you like to explore?`;
+      ? `يعمل جابر حالياً كـ مونتير فيديو أول ومصمم جرافيك ولديه **${videoCount} فيديو** و **${graphicProjects.length} مشاريع تصميم** في المعرض.\n\nلكن ليست لدي تفاصيل دقيقة حول هذا السؤال المحدد حالياً؛ سأبلغ جابر بسؤالك ويمكنك ترك وسيلة تواصل للرد عليك.`
+      : `Jaber works professionally as a Senior Video Editor (Nugor Tech IT) and Graphic Designer with **${videoCount} video edits** and **${graphicProjects.length} graphic design groups** live on his portfolio.\n\nOn this specific question, I don't have exact details right now—I'm letting Jaber know so he can add the answer. Feel free to leave your contact info below if you'd like him to get back to you.`;
 
   return {
     text: unknownText,
-    actions: inferAgentActions(query, unknownText, portfolio, lang)
+    actions: inferAgentActions(query, unknownText, portfolio, lang),
+    isUnanswered: true,
+    normalizedTopic
   };
 }

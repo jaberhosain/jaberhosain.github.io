@@ -151,12 +151,51 @@ service cloud.firestore {
       allow get, list, update, delete: if isAdmin();
     }
 
+    function isValidUnansweredQuestion(data) {
+      return data.keys().hasAll(['question', 'normalizedTopic', 'clusterKey', 'language', 'askedAt', 'status']) &&
+             data.keys().hasOnly([
+               'question',
+               'normalizedTopic',
+               'clusterKey',
+               'language',
+               'askedAt',
+               'status',
+               'visitorContact',
+               'visitorName',
+               'relatedInfoShared',
+               'adminAnswer',
+               'answeredAt',
+               'learnedEntryId'
+             ]) &&
+             data.question is string && data.question.size() >= 2 && data.question.size() <= 1000 &&
+             data.normalizedTopic is string && data.normalizedTopic.size() <= 160 &&
+             data.clusterKey is string && data.clusterKey.size() <= 120 &&
+             data.language is string && (data.language == 'en' || data.language == 'bn' || data.language == 'ar') &&
+             data.askedAt is string && data.askedAt.size() >= 10 && data.askedAt.size() <= 64 &&
+             data.status is string && (data.status == 'pending' || data.status == 'answered' || data.status == 'dismissed') &&
+             (!('visitorContact' in data) || (data.visitorContact is string && data.visitorContact.size() <= 180)) &&
+             (!('visitorName' in data) || (data.visitorName is string && data.visitorName.size() <= 100)) &&
+             (!('relatedInfoShared' in data) || (data.relatedInfoShared is string && data.relatedInfoShared.size() <= 1000)) &&
+             (!('adminAnswer' in data) || (data.adminAnswer is string && data.adminAnswer.size() <= 3000)) &&
+             (!('answeredAt' in data) || (data.answeredAt is string && data.answeredAt.size() <= 64)) &&
+             (!('learnedEntryId' in data) || (data.learnedEntryId is string && data.learnedEntryId.size() <= 128));
+    }
+
     // Quiz / Game player sessions (public validated create; strictly admin-only read, list, update, delete)
     match /gameSessions/{sessionId} {
       allow create: if isValidId(sessionId) && isValidGameSession(request.resource.data);
       allow get, list: if isAdmin();
       allow update: if isAdmin() && isValidId(sessionId) && isValidGameSession(request.resource.data);
       allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    // AI Chatbot Unanswered Questions (public validated pending create; admin read, update, delete)
+    match /unanswered_questions/{questionId} {
+      allow create: if isValidId(questionId) &&
+                       isValidUnansweredQuestion(request.resource.data) &&
+                       request.resource.data.status == 'pending';
+      allow update: if isAdmin() && isValidId(questionId) && isValidUnansweredQuestion(request.resource.data);
+      allow get, list, delete: if isAdmin();
     }
 
     // Admin authorization records

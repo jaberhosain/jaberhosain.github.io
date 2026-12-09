@@ -95,6 +95,7 @@ import { VideoModal } from '../../VideoModal';
 import { LightboxModal } from '../../LightboxModal';
 import { RecycleBinPanel } from '../RecycleBinPanel';
 import { GameDataPanel } from '../GameDataPanel';
+import { ChatbotAdminPanel } from '../ChatbotAdminPanel';
 import { ThemeLiveEditView } from '../liveEdit/ThemeLiveEditView';
 
 interface MobileAdminDashboardProps {
@@ -144,6 +145,8 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
   const [activeTab, setActiveTab] = useState<MobileTab>(() =>
     initialTab === 'trash'
       ? 'trash'
+      : initialTab === 'ai-chatbot'
+      ? 'ai-chatbot'
       : initialTab === 'game-data'
       ? 'game-data'
       : 'overview'
@@ -151,6 +154,8 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
   const [activeSection, setActiveSection] = useState<SubSection>(() =>
     initialTab === 'trash'
       ? 'trash-bin'
+      : initialTab === 'ai-chatbot'
+      ? 'ai-chatbot-manager'
       : initialTab === 'game-data'
       ? 'game-data-sheet'
       : null
@@ -167,6 +172,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
     if (initialTab === 'trash') {
       setActiveTab('trash');
       setActiveSection('trash-bin');
+    } else if (initialTab === 'ai-chatbot') {
+      setActiveTab('ai-chatbot');
+      setActiveSection('ai-chatbot-manager');
     } else if (initialTab === 'game-data') {
       setActiveTab('game-data');
       setActiveSection('game-data-sheet');
@@ -2755,6 +2763,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
       case 'home-stats-testimonials':
         return <StatsTestimonialsEditor onNotify={showToast} />;
 
+      case 'ai-chatbot-manager':
+        return <ChatbotAdminPanel onToast={showToast} />;
+
       case 'game-data-sheet':
         return <GameDataPanel onToast={showToast} />;
 
@@ -3057,6 +3068,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
                             if (group.id === 'trash') {
                               setActiveTab('trash');
                               setActiveSection('trash-bin');
+                            } else if (group.id === 'ai-chatbot') {
+                              setActiveTab('ai-chatbot');
+                              setActiveSection('ai-chatbot-manager');
                             } else if (group.id === 'game-data') {
                               setActiveTab('game-data');
                               setActiveSection('game-data-sheet');
@@ -3109,6 +3123,9 @@ export const MobileAdminDashboard: React.FC<MobileAdminDashboardProps> = ({
             {activeTab !== 'overview' && (() => {
               if (activeTab === 'trash') {
                 return <RecycleBinPanel />;
+              }
+              if (activeTab === 'ai-chatbot') {
+                return <ChatbotAdminPanel onToast={showToast} />;
               }
               if (activeTab === 'game-data') {
                 return <GameDataPanel onToast={showToast} />;

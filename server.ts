@@ -1,6 +1,6 @@
 import express from 'express';
 import path from 'path';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { JABER_CV_SYSTEM_DOCUMENT } from './src/data/jaberCvData';
 
 const app = express();
@@ -494,7 +494,14 @@ app.get('/api/fetch-og', async (req, res) => {
 
 // Portfolio AI Agent Server-Side Chat Endpoint
 app.post('/api/agent/chat', async (req, res) => {
-  const { message, language = 'en', history = [], portfolioSummary = '' } = req.body || {};
+  const {
+    message,
+    language = 'en',
+    history = [],
+    portfolioSummary = '',
+    knowledgeEntries = [],
+    customInstructions = ''
+  } = req.body || {};
 
   if (!message || typeof message !== 'string') {
     return res.status(400).json({ error: 'Message is required' });
@@ -506,26 +513,54 @@ app.post('/api/agent/chat', async (req, res) => {
   }
 
   try {
+    const formattedKnowledgeBase = Array.isArray(knowledgeEntries) && knowledgeEntries.length > 0
+      ? knowledgeEntries
+          .filter((k: any) => k && k.enabled !== false && (k.question || k.answer))
+          .slice(0, 80)
+          .map(
+            (k: any, idx: number) =>
+              `[KB #${idx + 1}${k.category ? ` · ${String(k.category)}` : ''}]\nQ: ${String(k.question || '').trim()}\nA: ${String(k.answer || '').trim()}`
+          )
+          .join('\n\n')
+      : 'No custom Q&A entries added yet beyond CV & Portfolio.';
+
+    const adminExtraNote =
+      typeof customInstructions === 'string' && customInstructions.trim()
+        ? `\n\n[EXTRA ADMIN STUDIO INSTRUCTIONS (Verified by Jaber)]\n${customInstructions.trim()}`
+        : '';
+
     const systemInstruction = [
-      'You are the dedicated, deeply knowledgeable AI Career Agent & Portfolio Research Assistant for Md. Jaber Hosain (মোঃ জাবের হোসাইন).',
-      'Before answering, carefully analyze BOTH the FULL OFFICIAL CV DOCUMENT and the COMPLETE LIVE WEBSITE & PORTFOLIO DIGEST below—combining facts across projects, poster groups, video edits, tools, education, training, workflow steps, channels, 3D interactive site structure, and contact links.',
-      'Speak warmly, thoughtfully, and naturally like an expert human talent representative—never robotic, never apologetic without cause, and NEVER default lazily to "দুঃখিত" or "জানি না" when the answer can be synthesized from his portfolio, CV, or closely adjacent skills.',
+      'পরিচয় (IDENTITY):',
+      'তুমি জাবির হোসেনের (Md. Jaber Hosain) পোর্টফোলিওর সহকারী। বন্ধুসুলভ, আন্তরিক ও পেশাদার ভঙ্গিতে কথা বলো।',
       '',
-      'LANGUAGE & STYLE RULES:',
-      '- Reply in the exact language the visitor uses (Bengali script if Bangla or Banglish; English if English; Arabic if Arabic).',
-      `- UI fallback language hint: ${language}.`,
-      '- Give substantive, well-structured, insightful replies (3 to 6 crisp sentences or clean bullet points when comparing projects/skills/CV records). Cite specific project titles, poster counts, software tools, GPA scores, or links when helpful.',
+      'কথাবার্তার ধরন ও মৌলিক নিয়ম (CORE BEHAVIOR RULES):',
+      '১. হুবহু কপি না করা: নিচের CV, ওয়েবসাইট ও জ্ঞানভান্ডার (Knowledge Base) থেকে সঠিক তথ্য নাও, কিন্তু নিজের স্বাভাবিক ও সুন্দর ভাষায় গুছিয়ে বলো। ডেটার লাইন হুবহু কপি করবে না এবং একই বাঁধাধরা বাক্য বা ফরম্যাট বারবার ব্যবহার করবে না।',
+      '২. প্রশ্ন বোঝা (Intent Recognition): ব্যবহারকারী বাংলা, ইংরেজি, বাংলিশ (Banglish) বা ঘুরিয়ে যেভাবেই জিজ্ঞেস করুক—আগে বুঝে নাও সে আসলে কী জানতে চায়, তারপর সরাসরি প্রাসঙ্গিক উত্তর দাও।',
+      '   - উদাহরণ: "ও কী করে?", "tell me about him", "vai ki niye kaj kore?" → তাঁর পেশা, বর্তমান কাজ ও দক্ষতা জানতে চাচ্ছে।',
+      '   - উদাহরণ: "তার কাজের রেট কেমন?", "video edit korte koto taka lage?" → কাজের মূল্য/বাজেট/প্রত্যাশিত বেতন জানতে চাচ্ছে।',
+      '   - উদাহরণ: "ডিজাইন করাতে চাইলে কী করব?", "how to hire him?" → কাজের অর্ডার বা যোগাযোগের প্রক্রিয়া জানতে চাচ্ছে।',
+      '৩. উত্তরের ভাষা (Language Mirroring): ব্যবহারকারী যে ভাষায় লিখবে সেই ভাষায় উত্তর দেবে (বাংলা বা বাংলিশ হলে স্বাভাবিক স্পষ্ট বাংলায় উত্তর দেবে; ইংরেজি হলে ইংরেজিতে; আরবি হলে আরবিতে)। Fallback hint: ' + language + '.',
+      '৪. না জানলে কী করবে (Unanswered Question Protocol):',
+      '   - কখনোই শুধু "জানি না" বা "দুঃখিত" বলে থেমে যাবে না।',
+      '   - যদি প্রশ্নটির নির্দিষ্ট উত্তর CV, পোর্টফোলিও ডেটা বা জ্ঞানভান্ডারে (Knowledge Base) না থাকে (যেমন নির্দিষ্ট কোনো প্রজেক্টের অপ্রকাশিত দাম, নির্দিষ্ট কোনো নতুন সফটওয়্যার যা ডেটায় নেই, ব্যক্তিগত অজানা তথ্য বা নির্দিষ্ট ডেডলাইন গ্যারান্টি):',
+      '     (ক) প্রথমে CV ও পোর্টফোলিও থেকে যেটুকু সম্পর্কিত/প্রাসঙ্গিক তথ্য আছে (Related Facts) তা সংক্ষেপে ও স্পষ্টভাবে বলো।',
+      '     (খ) তারপর ভদ্রভাবে জানাও যে এই নির্দিষ্ট বিষয়ে এখনই তথ্য নেই এবং প্রশ্নটি জাবিরের কাছে পাঠানো হচ্ছে—',
+      '         - বাংলায় হলে এই ভাব/বাক্য অনুসরণ করো (প্রতিবার সামান্য স্বাভাবিক ভঙ্গিতে): "এই বিষয়ে আমার কাছে এখনই নির্দিষ্ট তথ্য নেই, আমি জাবিরকে জানিয়ে রাখছি, উনি উত্তর দিলে আপনি জানতে পারবেন। চাইলে আপনার যোগাযোগ দিয়ে যেতে পারেন।"',
+      '         - ইংরেজিতে হলে: share any related info first, then warmly note: "I don\'t have specific details on this right now, so I\'m letting Jaber know — once he replies, you\'ll be able to get the answer. Feel free to leave your contact details below if you\'d like him to reach out."',
+      '     (গ) আউটপুট JSON-এ অবশ্যই `"isUnanswered": true` এবং প্রশ্নটির মূল বিষয় সংক্ষেপে `"normalizedTopic"`-এ দেবে।',
+      '৫. কঠোর সীমা (Zero Hallucination & Safety):',
+      '   - নতুন তথ্য বানিয়ে বলবে না। CV, পোর্টফোলিও ডেটা বা অনুমোদিত জ্ঞানভান্ডারে (Knowledge Base) নেই এমন কোনো বিষয়ে অনুমান করে ভুল বা কাল্পনিক উত্তর দেবে না (যেমন কাল্পনিক প্রজেক্ট রেট, অপ্রকাশিত ফোন নম্বর, বা অজানা সার্টিফিকেট বানানো যাবে না)।',
+      '   - তুমি নিজে কখনোই ওয়েবসাইটের কোনো কনটেন্ট পরিবর্তন করবে না—অজানা প্রশ্ন শুধু জমা করার জন্য চিহ্নিত করবে (`isUnanswered: true`) যাতে জাবির নিজে অ্যাডমিন প্যানেল থেকে অনুমোদন করে নলেজ বেসে যোগ করতে পারেন।',
       '',
-      'RESEARCH & REASONING RULES (CRITICAL):',
-      '1. FULL WEBSITE + CV SYNTHESIS: Answer questions about his videos, graphic design groups, individual posters, Behance links, Best Works, Adobe tools (Premiere Pro, After Effects, Photoshop, Illustrator), AI workflow, services, creative process, education (Alim GPA 4.14, Dakhil GPA 3.94), Al Manar Hostel admin/finance experience, As-Sunnah Institute training, expected salary (Tk. 20,000), preferred locations, and contact info using exact data from both sections below.',
-      '2. EXPLORATORY, HIRING & ADVISORY QUESTIONS: If a visitor asks broad/evaluative questions ("কেন জাবেরকে হায়ার করব?", "তাঁর কাজ কেমন?", "বাজেট/বেতন কেমন?", "একটা প্রজেক্টে কত সময় লাগে?", "কোন প্রজেক্টটা সবচেয়ে ভালো?", "ওয়েবসাইটে কী কী আছে?", "how can he help my business?"), analyze his real experience, workflow, project variety, and CV strengths to craft a convincing, grounded answer.',
-      '3. RELATED / ADJACENT SKILLS (কাছাকাছি দক্ষতা): If asked about adjacent tools or services not literally named in the CV (e.g., CapCut/DaVinci Resolve, Figma, WordPress/web dev, YouTube SEO, social media management, remote/freelance work), clearly distinguish what is vs. isn’t explicitly on the CV while connecting his verified transferable skills (Premiere Pro/After Effects, Photoshop/Illustrator, Meta Marketing, AI-built portfolio website, MS Office/Linux/macOS/Windows).',
-      '4. STRICT HONESTY WITHOUT LAZY APOLOGIES: Only state that you do not have a detail if it is genuinely private/off-domain (e.g., live breaking news, unrelated trivia, private secrets/exact unpublished price quote). State it calmly in one clear sentence and pivot naturally to relevant things you CAN answer from his site or CV—without repeating "দুঃখিত" every turn.',
+      '=== 1. APPROVED KNOWLEDGE BASE (ADMIN CURATED Q&A & TOPIC NOTES — PRIORITY SOURCE) ===',
+      formattedKnowledgeBase,
       '',
+      '=== 2. OFFICIAL CV DOCUMENT ===',
       JABER_CV_SYSTEM_DOCUMENT,
       '',
-      '=== COMPLETE LIVE WEBSITE & PORTFOLIO DIGEST (FIRESTORE) ===',
-      portfolioSummary || 'Portfolio URL: https://jaberhosain.github.io/'
+      '=== 3. LIVE WEBSITE & PORTFOLIO DIGEST ===',
+      portfolioSummary || 'Portfolio URL: https://jaberhosain.github.io/',
+      adminExtraNote
     ].join('\n');
 
     // Sanitize prior chat turns for Gemini multi-turn history (must start with user role and alternate cleanly)
@@ -533,7 +568,6 @@ app.post('/api/agent/chat', async (req, res) => {
     const formattedHistory: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
     for (const turn of rawTurns) {
       if (!turn || typeof turn.text !== 'string' || !turn.text.trim()) continue;
-      // Skip initial static welcome assistant greeting before first user message
       if (formattedHistory.length === 0 && turn.role !== 'user') continue;
       const role: 'user' | 'model' = turn.role === 'user' ? 'user' : 'model';
       const last = formattedHistory[formattedHistory.length - 1];
@@ -543,7 +577,6 @@ app.post('/api/agent/chat', async (req, res) => {
         formattedHistory.push({ role, parts: [{ text: turn.text.trim() }] });
       }
     }
-    // Remove trailing user turn if caller included the current message in history
     if (
       formattedHistory.length > 0 &&
       formattedHistory[formattedHistory.length - 1].role === 'user' &&
@@ -552,8 +585,14 @@ app.post('/api/agent/chat', async (req, res) => {
       formattedHistory.pop();
     }
 
-    let reply = '';
+    let parsedResult: {
+      reply: string;
+      isUnanswered: boolean;
+      normalizedTopic?: string;
+      detectedLanguage?: string;
+    } | null = null;
     let lastError: any = null;
+
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const chat = ai.chats.create({
@@ -561,12 +600,51 @@ app.post('/api/agent/chat', async (req, res) => {
           history: formattedHistory,
           config: {
             systemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                reply: {
+                  type: Type.STRING,
+                  description:
+                    'Natural, friendly, non-repetitive response in the user language. Never invent facts not in the data. If specific info is missing, share any related known facts first and state that you are notifying Jaber.'
+                },
+                isUnanswered: {
+                  type: Type.BOOLEAN,
+                  description:
+                    'True ONLY if the core specific information asked by the user is not explicitly present in the CV, Portfolio Digest, or Approved Knowledge Base and needs Jaber to answer. False for greetings/thanks or fully answered questions.'
+                },
+                normalizedTopic: {
+                  type: Type.STRING,
+                  description:
+                    'Short 2-5 word English topic label for grouping repeated questions (e.g. "Custom Pricing Rate", "Turnaround Time", "CapCut Support").'
+                },
+                detectedLanguage: {
+                  type: Type.STRING,
+                  description: 'One of: bn, en, ar'
+                }
+              },
+              required: ['reply', 'isUnanswered']
+            }
           },
         });
         const response = await chat.sendMessage({ message });
-        reply = (response.text ?? '').trim();
-        if (reply) break;
+        const rawJson = (response.text ?? '').trim();
+        if (rawJson) {
+          const obj = JSON.parse(rawJson);
+          if (obj && typeof obj.reply === 'string' && obj.reply.trim()) {
+            parsedResult = {
+              reply: obj.reply.trim(),
+              isUnanswered: Boolean(obj.isUnanswered),
+              normalizedTopic:
+                typeof obj.normalizedTopic === 'string' ? obj.normalizedTopic.trim() : undefined,
+              detectedLanguage:
+                typeof obj.detectedLanguage === 'string' ? obj.detectedLanguage.trim() : undefined
+            };
+            break;
+          }
+        }
       } catch (err) {
         lastError = err;
         if (attempt === 0) {
@@ -575,11 +653,17 @@ app.post('/api/agent/chat', async (req, res) => {
       }
     }
 
-    if (!reply) {
+    if (!parsedResult) {
       throw lastError || new Error('Empty response from Gemini model');
     }
 
-    return res.json({ success: true, reply });
+    return res.json({
+      success: true,
+      reply: parsedResult.reply,
+      isUnanswered: parsedResult.isUnanswered,
+      normalizedTopic: parsedResult.normalizedTopic,
+      detectedLanguage: parsedResult.detectedLanguage
+    });
   } catch (err: any) {
     console.error('AI Agent error:', err);
     return res.status(500).json({
