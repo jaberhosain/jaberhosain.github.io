@@ -655,3 +655,309 @@ export function getMergedChatbotKnowledge(
   }
   return DEFAULT_CHATBOT_KNOWLEDGE;
 }
+
+/**
+ * Strictly validates that a configured bridge URL points to Google Apps Script HTTPS endpoint.
+ */
+export function isValidAppsScriptBridgeUrl(url?: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      (host === 'script.google.com' && parsed.pathname.includes('/macros/')) ||
+      host === 'script.googleusercontent.com'
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Builds the complete bilingual System Prompt (Identity + Guardrails + Approved Knowledge Base + CV + Live Portfolio)
+ * used by the Google Apps Script Bridge so GitHub Pages behaves identically to AI Studio Preview.
+ */
+export function buildBridgeSystemInstruction(params: {
+  cvDocument: string;
+  portfolioSummary: string;
+  knowledgeEntries: ChatbotKnowledgeItem[];
+  customInstructions?: string;
+  language: Language;
+}): string {
+  const { cvDocument, portfolioSummary, knowledgeEntries, customInstructions = '', language } = params;
+
+  const formattedKnowledgeBase =
+    Array.isArray(knowledgeEntries) && knowledgeEntries.length > 0
+      ? knowledgeEntries
+          .filter((k) => k && k.enabled !== false && (k.question || k.answer))
+          .slice(0, 80)
+          .map(
+            (k, idx) =>
+              `[KB #${idx + 1}${k.category ? ` · ${k.category}` : ''}]\nQ: ${k.question.trim()}\nA: ${k.answer.trim()}`
+          )
+          .join('\n\n')
+      : 'No custom Q&A entries added yet beyond CV & Portfolio.';
+
+  const adminExtraNote = customInstructions.trim()
+    ? `\n\n[EXTRA ADMIN STUDIO INSTRUCTIONS (Verified by Jaber)]\n${customInstructions.trim()}`
+    : '';
+
+  return [
+    'পরিচয় (IDENTITY):',
+    'তুমি জাবির হোসেনের (Md. Jaber Hosain) পোর্টফোলিওর সহকারী। বন্ধুসুলভ, আন্তরিক ও পেশাদার ভঙ্গিতে কথা বলো।',
+    '',
+    'কথাবার্তার ধরন ও মৌলিক নিয়ম (CORE BEHAVIOR RULES):',
+    '১. হুবহু কপি না করা: নিচের CV, ওয়েবসাইট ও জ্ঞানভান্ডার (Knowledge Base) থেকে সঠিক তথ্য নাও, কিন্তু নিজের স্বাভাবিক ও সুন্দর ভাষায় গুছিয়ে বলো। ডেটার লাইন হুবহু কপি করবে না এবং একই বাঁধাধরা বাক্য বারবার বলবে না।',
+    '২. প্রশ্ন বোঝা (Intent Recognition): ব্যবহারকারী বাংলা, ইংরেজি, বাংলিশ (Banglish) বা ঘুরিয়ে যেভাবেই জিজ্ঞেস করুক—আগে বুঝে নাও সে আসলে কী জানতে চায়, তারপর প্রাসঙ্গিক উত্তর দাও।',
+    '   - যেমন: "ও কী করে?", "tell me about him", "তার কাজের রেট কেমন?", "ডিজাইন করাতে চাইলে কী করব?" — সবগুলো কথ্য/ঘুরিয়ে করা প্রশ্ন বুঝে উত্তর দাও।',
+    `৩. উত্তরের ভাষা: ব্যবহারকারী যে ভাষায় লিখবে সেই ভাষায় উত্তর দেবে (বাংলা বা বাংলিশ হলে বাংলায়; ইংরেজি হলে ইংরেজিতে; আরবি হলে আরবিতে)। Fallback hint: ${language}.`,
+    '৪. না জানলে কী করবে:',
+    '   - শুধু "জানি না" বলে থেমে যাবে না। প্রথমে CV ও পোর্টফোলিও থেকে যেটুকু সম্পর্কিত তথ্য আছে তা বলো, তারপর ভদ্রভাবে জানাও:',
+    '   - বাংলায়: "এই বিষয়ে আমার কাছে এখনই নির্দিষ্ট তথ্য নেই, আমি জাবিরকে জানিয়ে রাখছি, উনি উত্তর দিলে আপনি জানতে পারবেন। চাইলে আপনার যোগাযোগ দিয়ে যেতে পারেন।"',
+    '   - ইংরেজিতে: share related facts first, then state you are letting Jaber know and invite optional contact details.',
+    '   - কেবল সত্যিই তথ্য না থাকলেই `"isUnanswered": true` দেবে। সাধারণ কথাবার্তা বা জানা প্রশ্নে `"isUnanswered": false` দেবে।',
+    '৫. সীমা: নতুন তথ্য, কাল্পনিক দাম বা ডেটায় নেই এমন কোনো দাবি কখনোই বানিয়ে বলবে না।',
+    '',
+    '=== 1. APPROVED KNOWLEDGE BASE ===',
+    formattedKnowledgeBase,
+    '',
+    '=== 2. OFFICIAL CV DOCUMENT ===',
+    cvDocument,
+    '',
+    '=== 3. LIVE WEBSITE & PORTFOLIO DIGEST ===',
+    portfolioSummary || 'Portfolio URL: https://jaberhosain.github.io/',
+    adminExtraNote
+  ].join('\n');
+}
+
+/**
+ * Ready-to-copy Google Apps Script (`Code.gs`) bridge so GitHub Pages runs real Gemini AI
+ * while keeping GEMINI_API_KEY securely inside Google's server-side Script Properties.
+ */
+export const APPS_SCRIPT_BRIDGE_CODE = `/**
+ * Md. Jaber Hosain Portfolio — Gemini AI Chatbot Bridge (Google Apps Script)
+ *
+ * SETUP (One-Time, 2 Minutes):
+ * 1. Paste this entire code into script.google.com -> Code.gs and Save (Ctrl+S).
+ * 2. Go to Project Settings (gear icon) -> Script Properties -> Add script property:
+ *      Property: GEMINI_API_KEY
+ *      Value:    <Your Google AI Studio Gemini API Key>
+ * 3. Click Deploy -> New deployment -> Select type: Web app
+ *      Execute as:      Me
+ *      Who has access:  Anyone
+ * 4. Copy the Web App URL (https://script.google.com/macros/s/.../exec)
+ *    and paste it into Admin Panel -> AI Chatbot -> GitHub Pages AI Bridge.
+ */
+
+var MODEL_CANDIDATES = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
+
+function jsonOut(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  var apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  return jsonOut({
+    success: true,
+    service: 'Jaber Portfolio AI Bridge',
+    configured: Boolean(apiKey && apiKey.trim().length > 10)
+  });
+}
+
+function doPost(e) {
+  try {
+    var apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+    if (!apiKey || !apiKey.trim()) {
+      return jsonOut({
+        success: false,
+        error: 'GEMINI_API_KEY is missing in Project Settings -> Script Properties.'
+      });
+    }
+
+    var rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var body = JSON.parse(rawBody);
+    var message = String(body.message || '').trim();
+    var systemInstruction = String(body.systemInstruction || '').trim();
+    var history = Array.isArray(body.history) ? body.history.slice(-10) : [];
+
+    if (!message) {
+      return jsonOut({ success: false, error: 'Message is required.' });
+    }
+
+    // Build alternating Gemini contents array from recent turns + current user message
+    var contents = [];
+    for (var i = 0; i < history.length; i++) {
+      var turn = history[i];
+      if (!turn || typeof turn.text !== 'string' || !turn.text.trim()) continue;
+      if (contents.length === 0 && turn.role !== 'user') continue;
+      var role = turn.role === 'user' ? 'user' : 'model';
+      var last = contents.length > 0 ? contents[contents.length - 1] : null;
+      if (last && last.role === role) {
+        last.parts[0].text += '\\n' + turn.text.trim();
+      } else {
+        contents.push({ role: role, parts: [{ text: turn.text.trim() }] });
+      }
+    }
+
+    if (
+      contents.length === 0 ||
+      contents[contents.length - 1].role !== 'user' ||
+      contents[contents.length - 1].parts[0].text !== message
+    ) {
+      if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+        contents[contents.length - 1].parts[0].text += '\\n' + message;
+      } else {
+        contents.push({ role: 'user', parts: [{ text: message }] });
+      }
+    }
+
+    var payload = {
+      system_instruction: {
+        parts: [{ text: systemInstruction }]
+      },
+      contents: contents,
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            reply: { type: 'STRING' },
+            isUnanswered: { type: 'BOOLEAN' },
+            normalizedTopic: { type: 'STRING' },
+            detectedLanguage: { type: 'STRING' }
+          },
+          required: ['reply', 'isUnanswered']
+        }
+      }
+    };
+
+    var lastErr = 'No Gemini model responded.';
+    for (var m = 0; m < MODEL_CANDIDATES.length; m++) {
+      var modelName = MODEL_CANDIDATES[m];
+      var endpoint =
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+        encodeURIComponent(modelName) +
+        ':generateContent';
+
+      for (var attempt = 0; attempt < 2; attempt++) {
+        var res = UrlFetchApp.fetch(endpoint, {
+          method: 'post',
+          contentType: 'application/json',
+          headers: {
+            'x-goog-api-key': apiKey.trim()
+          },
+          payload: JSON.stringify(payload),
+          muteHttpExceptions: true
+        });
+
+        var code = res.getResponseCode();
+        var text = res.getContentText();
+
+        if (code >= 200 && code < 300) {
+          var data = JSON.parse(text);
+          var candidateText =
+            data &&
+            data.candidates &&
+            data.candidates[0] &&
+            data.candidates[0].content &&
+            data.candidates[0].content.parts &&
+            data.candidates[0].content.parts[0] &&
+            data.candidates[0].content.parts[0].text;
+
+          if (candidateText) {
+            var parsed = JSON.parse(candidateText);
+            if (parsed && typeof parsed.reply === 'string' && parsed.reply.trim()) {
+              return jsonOut({
+                success: true,
+                model: modelName,
+                reply: parsed.reply.trim(),
+                isUnanswered: Boolean(parsed.isUnanswered),
+                normalizedTopic: parsed.normalizedTopic || '',
+                detectedLanguage: parsed.detectedLanguage || ''
+              });
+            }
+          }
+          break;
+        }
+
+        lastErr = 'HTTP ' + code + ' (' + modelName + '): ' + text.slice(0, 240);
+
+        // Retry once on transient 503/500 spikes, otherwise immediately try next fallback model
+        if ((code === 503 || code === 500 || code === 502 || code === 504) && attempt === 0) {
+          Utilities.sleep(800);
+          continue;
+        }
+
+        // Stop immediately only on invalid API key / auth failure (401/403)
+        if (code === 401 || code === 403) {
+          return jsonOut({ success: false, error: lastErr });
+        }
+
+        // For 404, 429, 503, etc. move on to the next fallback model
+        break;
+      }
+    }
+
+    return jsonOut({ success: false, error: lastErr });
+  } catch (err) {
+    return jsonOut({
+      success: false,
+      error: err && err.message ? err.message : String(err)
+    });
+  }
+}
+`;
+
+export interface BridgeChatResponse {
+  success: boolean;
+  reply?: string;
+  isUnanswered?: boolean;
+  normalizedTopic?: string;
+  detectedLanguage?: string;
+  model?: string;
+  error?: string;
+}
+
+/**
+ * Calls the admin-configured Google Apps Script Web App bridge using a CORS-simple
+ * `text/plain` POST request so GitHub Pages browsers receive JSON cleanly without preflight blocks.
+ */
+export async function callAppsScriptChatbotBridge(
+  bridgeUrl: string,
+  payload: {
+    message: string;
+    systemInstruction: string;
+    history: Array<{ role: 'assistant' | 'user'; text: string }>;
+  },
+  timeoutMs = 24000
+): Promise<BridgeChatResponse> {
+  if (!isValidAppsScriptBridgeUrl(bridgeUrl)) {
+    return { success: false, error: 'Invalid Google Apps Script Web App URL.' };
+  }
+
+  const res = await fetch(bridgeUrl.trim(), {
+    method: 'POST',
+    mode: 'cors',
+    redirect: 'follow',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+
+  const text = await res.text();
+  try {
+    const parsed = JSON.parse(text) as BridgeChatResponse;
+    return parsed;
+  } catch {
+    return {
+      success: false,
+      error: 'Bridge returned a non-JSON response. Make sure Web App access is set to "Anyone".'
+    };
+  }
+}
+

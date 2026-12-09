@@ -385,6 +385,7 @@ export interface ChatbotKnowledgeItem {
 export interface ChatbotSettings {
   customInstructions?: string;
   allowAutoLogUnanswered?: boolean;
+  appsScriptBridgeUrl?: string;
   updatedAt?: string;
 }
 

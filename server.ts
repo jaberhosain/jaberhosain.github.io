@@ -593,14 +593,18 @@ app.post('/api/agent/chat', async (req, res) => {
     } | null = null;
     let lastError: any = null;
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const candidateModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+    for (let attempt = 0; attempt < candidateModels.length; attempt++) {
+      const targetModel = candidateModels[attempt];
       try {
         const chat = ai.chats.create({
-          model: 'gemini-4-hydrogen',
+          model: targetModel,
           history: formattedHistory,
           config: {
             systemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            ...(targetModel === 'gemini-4-hydrogen'
+              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+              : {}),
             responseMimeType: 'application/json',
             responseSchema: {
               type: Type.OBJECT,
@@ -647,7 +651,7 @@ app.post('/api/agent/chat', async (req, res) => {
         }
       } catch (err) {
         lastError = err;
-        if (attempt === 0) {
+        if (attempt < candidateModels.length - 1) {
           await new Promise((r) => setTimeout(r, 350));
         }
       }

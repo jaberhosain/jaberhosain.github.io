@@ -21,9 +21,13 @@ import {
 } from '../lib/portfolioAgentEngine';
 import {
   attachVisitorContactToQuestion,
+  buildBridgeSystemInstruction,
+  callAppsScriptChatbotBridge,
   getMergedChatbotKnowledge,
+  isValidAppsScriptBridgeUrl,
   logUnansweredQuestion
 } from '../lib/chatbotKnowledgeService';
+import { JABER_CV_SYSTEM_DOCUMENT } from '../data/jaberCvData';
 import { UnansweredQuestionRecord } from '../types/portfolio';
 
 interface ChatMessage {
@@ -193,39 +197,75 @@ export const PortfolioAIAgent: React.FC = () => {
     try {
       const isStaticHost =
         typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
+      const portfolioSummary = buildPortfolioKnowledgeSummary(portfolio);
+      const recentHistory = updatedHistory.slice(-10).map((m) => ({
+        role: m.role,
+        text: m.text
+      }));
+      const bridgeUrl = portfolio.chatbotSettings?.appsScriptBridgeUrl?.trim() || '';
 
       let replyText = '';
       let isUnanswered = false;
       let normalizedTopic: string | undefined;
 
+      // 1. Primary path on full-stack server (AI Studio Preview / Express)
       if (!isStaticHost) {
-        const res = await fetch('/api/agent/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: trimmed,
-            language: detectedLang,
-            history: updatedHistory.slice(-10).map((m) => ({
-              role: m.role,
-              text: m.text
-            })),
-            portfolioSummary: buildPortfolioKnowledgeSummary(portfolio),
-            knowledgeEntries: activeKnowledge,
-            customInstructions: portfolio.chatbotSettings?.customInstructions || ''
-          }),
-          signal: AbortSignal.timeout(24000)
-        });
+        try {
+          const res = await fetch('/api/agent/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: trimmed,
+              language: detectedLang,
+              history: recentHistory,
+              portfolioSummary,
+              knowledgeEntries: activeKnowledge,
+              customInstructions: portfolio.chatbotSettings?.customInstructions || ''
+            }),
+            signal: AbortSignal.timeout(24000)
+          });
 
-        const contentType = res.headers.get('content-type') || '';
-        if (res.ok && contentType.includes('application/json')) {
-          const data = await res.json();
-          if (data?.reply && typeof data.reply === 'string') {
-            replyText = data.reply.trim();
-            isUnanswered = Boolean(data.isUnanswered);
-            if (typeof data.normalizedTopic === 'string' && data.normalizedTopic.trim()) {
-              normalizedTopic = data.normalizedTopic.trim();
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('application/json')) {
+            const data = await res.json();
+            if (data?.reply && typeof data.reply === 'string') {
+              replyText = data.reply.trim();
+              isUnanswered = Boolean(data.isUnanswered);
+              if (typeof data.normalizedTopic === 'string' && data.normalizedTopic.trim()) {
+                normalizedTopic = data.normalizedTopic.trim();
+              }
             }
           }
+        } catch {
+          // Fall through to Apps Script Bridge or local intelligence
+        }
+      }
+
+      // 2. Primary path on GitHub Pages (or fallback if /api/agent/chat isn't mounted):
+      //    Admin-configured Google Apps Script Gemini Bridge
+      if (!replyText && isValidAppsScriptBridgeUrl(bridgeUrl)) {
+        try {
+          const systemInstruction = buildBridgeSystemInstruction({
+            cvDocument: JABER_CV_SYSTEM_DOCUMENT,
+            portfolioSummary,
+            knowledgeEntries: activeKnowledge,
+            customInstructions: portfolio.chatbotSettings?.customInstructions || '',
+            language: detectedLang
+          });
+          const bridgeData = await callAppsScriptChatbotBridge(bridgeUrl, {
+            message: trimmed,
+            systemInstruction,
+            history: recentHistory
+          });
+          if (bridgeData?.success && bridgeData.reply) {
+            replyText = bridgeData.reply.trim();
+            isUnanswered = Boolean(bridgeData.isUnanswered);
+            if (bridgeData.normalizedTopic) {
+              normalizedTopic = bridgeData.normalizedTopic.trim();
+            }
+          }
+        } catch {
+          // Gracefully fall back to local CV + Knowledge Base engine
         }
       }
 
@@ -251,7 +291,7 @@ export const PortfolioAIAgent: React.FC = () => {
           }
         ]);
       } else {
-        // Seamless CV + Portfolio + Knowledge Base local intelligence (used on github.io & offline fallback)
+        // Seamless CV + Portfolio + Knowledge Base local intelligence (offline fallback)
         const fallback = generateLocalPortfolioReply(trimmed, portfolio, detectedLang, updatedHistory);
         let loggedRecord: UnansweredQuestionRecord | undefined;
         if (fallback.isUnanswered && autoLogAllowed) {

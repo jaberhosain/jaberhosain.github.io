@@ -2,16 +2,20 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bot,
   BookOpen,
+  Check,
   CheckCircle2,
   Clock,
+  Code2,
   Copy,
   Edit3,
   ExternalLink,
+  Globe,
   Layers,
   List,
   Loader2,
   Mail,
   MessageSquarePlus,
+  Play,
   Plus,
   RefreshCw,
   Save,
@@ -30,23 +34,29 @@ import {
   UnansweredQuestionRecord
 } from '../../types/portfolio';
 import {
+  APPS_SCRIPT_BRIDGE_CODE,
   CORE_SYSTEM_PROMPT_RULES,
   DEFAULT_CHATBOT_KNOWLEDGE,
+  buildBridgeSystemInstruction,
   buildVisitorReplyAction,
+  callAppsScriptChatbotBridge,
   deleteUnansweredQuestionRecord,
   fetchUnansweredQuestions,
   getMergedChatbotKnowledge,
+  isValidAppsScriptBridgeUrl,
   persistChatbotKnowledgeToFirestore,
   subscribeToUnansweredQuestions,
   updateUnansweredQuestionRecord
 } from '../../lib/chatbotKnowledgeService';
+import { buildPortfolioKnowledgeSummary } from '../../lib/portfolioAgentEngine';
+import { JABER_CV_SYSTEM_DOCUMENT } from '../../data/jaberCvData';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface ChatbotAdminPanelProps {
   onToast?: (msg: string, type?: 'success' | 'error') => void;
 }
 
-type SubTab = 'questions' | 'knowledge' | 'prompt';
+type SubTab = 'questions' | 'knowledge' | 'bridge' | 'prompt';
 type StatusFilter = 'pending' | 'answered' | 'dismissed' | 'all';
 type QuestionViewMode = 'clustered' | 'list';
 
@@ -81,14 +91,25 @@ export const ChatbotAdminPanel: React.FC<ChatbotAdminPanelProps> = ({ onToast })
   const [editingKbId, setEditingKbId] = useState<string | null>(null);
   const [savingKb, setSavingKb] = useState(false);
 
-  // Prompt settings state
+  // Prompt & Apps Script Bridge settings state
   const [customInstructions, setCustomInstructions] = useState(
     draftPortfolio.chatbotSettings?.customInstructions || ''
   );
   const [autoLogUnanswered, setAutoLogUnanswered] = useState(
     draftPortfolio.chatbotSettings?.allowAutoLogUnanswered !== false
   );
+  const [appsScriptBridgeUrl, setAppsScriptBridgeUrl] = useState(
+    draftPortfolio.chatbotSettings?.appsScriptBridgeUrl || ''
+  );
   const [savingSettings, setSavingSettings] = useState(false);
+  const [savingBridge, setSavingBridge] = useState(false);
+  const [copiedScript, setCopiedScript] = useState(false);
+  const [testingBridge, setTestingBridge] = useState(false);
+  const [bridgeTestResult, setBridgeTestResult] = useState<{
+    ok: boolean;
+    message: string;
+    sampleReply?: string;
+  } | null>(null);
 
   // Delete confirmation modal
   const [deleteTarget, setDeleteTarget] = useState<{
@@ -103,9 +124,14 @@ export const ChatbotAdminPanel: React.FC<ChatbotAdminPanelProps> = ({ onToast })
     [draftPortfolio.chatbotKnowledge]
   );
 
+  const isBridgeConnected = isValidAppsScriptBridgeUrl(
+    draftPortfolio.chatbotSettings?.appsScriptBridgeUrl
+  );
+
   useEffect(() => {
     setCustomInstructions(draftPortfolio.chatbotSettings?.customInstructions || '');
     setAutoLogUnanswered(draftPortfolio.chatbotSettings?.allowAutoLogUnanswered !== false);
+    setAppsScriptBridgeUrl(draftPortfolio.chatbotSettings?.appsScriptBridgeUrl || '');
   }, [draftPortfolio.chatbotSettings]);
 
   const notify = (msg: string, type: 'success' | 'error' = 'success') => {
@@ -368,8 +394,10 @@ export const ChatbotAdminPanel: React.FC<ChatbotAdminPanelProps> = ({ onToast })
     setSavingSettings(true);
     try {
       const nextSettings: ChatbotSettings = {
+        ...(draftPortfolio.chatbotSettings || {}),
         customInstructions: customInstructions.trim(),
         allowAutoLogUnanswered: autoLogUnanswered,
+        appsScriptBridgeUrl: appsScriptBridgeUrl.trim(),
         updatedAt: new Date().toISOString()
       };
       await saveKnowledgeAndSync(knowledgeList, nextSettings);
@@ -378,6 +406,117 @@ export const ChatbotAdminPanel: React.FC<ChatbotAdminPanelProps> = ({ onToast })
       notify(err?.message || 'Failed to save prompt settings.', 'error');
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const handleCopyAppsScript = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(APPS_SCRIPT_BRIDGE_CODE);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = APPS_SCRIPT_BRIDGE_CODE;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedScript(true);
+      notify('Apps Script code copied! Paste it into script.google.com -> Code.gs');
+      setTimeout(() => setCopiedScript(false), 3000);
+    } catch {
+      notify('Could not copy automatically—select the code box below and press Ctrl+C.', 'error');
+    }
+  };
+
+  const handleSaveBridgeUrl = async () => {
+    const clean = appsScriptBridgeUrl.trim();
+    if (clean && !isValidAppsScriptBridgeUrl(clean)) {
+      notify(
+        'Please paste a valid Google Apps Script Web App URL (starts with https://script.google.com/macros/s/.../exec).',
+        'error'
+      );
+      return;
+    }
+
+    setSavingBridge(true);
+    setBridgeTestResult(null);
+    try {
+      const nextSettings: ChatbotSettings = {
+        ...(draftPortfolio.chatbotSettings || {}),
+        customInstructions: customInstructions.trim(),
+        allowAutoLogUnanswered: autoLogUnanswered,
+        appsScriptBridgeUrl: clean,
+        updatedAt: new Date().toISOString()
+      };
+      await saveKnowledgeAndSync(knowledgeList, nextSettings);
+      notify(
+        clean
+          ? 'Apps Script AI Bridge URL saved live! GitHub Pages will now use real Gemini AI.'
+          : 'Apps Script Bridge URL cleared.'
+      );
+    } catch (err: any) {
+      notify(err?.message || 'Could not save Bridge URL.', 'error');
+    } finally {
+      setSavingBridge(false);
+    }
+  };
+
+  const handleTestBridgeConnection = async () => {
+    const targetUrl = appsScriptBridgeUrl.trim();
+    if (!isValidAppsScriptBridgeUrl(targetUrl)) {
+      setBridgeTestResult({
+        ok: false,
+        message: 'আগে একটি সঠিক https://script.google.com/macros/s/.../exec লিংক পেস্ট করুন।'
+      });
+      return;
+    }
+
+    setTestingBridge(true);
+    setBridgeTestResult(null);
+    try {
+      const systemInstruction = buildBridgeSystemInstruction({
+        cvDocument: JABER_CV_SYSTEM_DOCUMENT,
+        portfolioSummary: buildPortfolioKnowledgeSummary(draftPortfolio),
+        knowledgeEntries: knowledgeList.filter((k) => k.enabled !== false),
+        customInstructions: customInstructions.trim(),
+        language: 'bn'
+      });
+
+      const res = await callAppsScriptChatbotBridge(
+        targetUrl,
+        {
+          message: 'জাবির এখন কোথায় কাজ করেন? এক লাইনে বলো।',
+          systemInstruction,
+          history: []
+        },
+        25000
+      );
+
+      if (res.success && res.reply) {
+        setBridgeTestResult({
+          ok: true,
+          message: `কানেকশন সফল হয়েছে! (${res.model || 'Gemini AI'} লাইভ উত্তর দিচ্ছে)`,
+          sampleReply: res.reply
+        });
+        notify('Apps Script AI Bridge test succeeded!');
+      } else {
+        setBridgeTestResult({
+          ok: false,
+          message: res.error || 'Bridge did not return a valid Gemini reply.'
+        });
+      }
+    } catch (err: any) {
+      setBridgeTestResult({
+        ok: false,
+        message:
+          err?.message ||
+          'Connection failed. Check that Web App deployment access is set to "Anyone".'
+      });
+    } finally {
+      setTestingBridge(false);
     }
   };
 
@@ -640,6 +779,29 @@ export const ChatbotAdminPanel: React.FC<ChatbotAdminPanelProps> = ({ onToast })
         </div>
       </div>
 
+      {/* Quick GitHub Pages AI Bridge Notice */}
+      {!isBridgeConnected && subTab !== 'bridge' && (
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-amber-300" />
+              <span>GitHub Pages-এ আসল Gemini AI চালু করতে Apps Script Bridge যুক্ত করুন</span>
+            </div>
+            <p className="text-[11px] text-amber-200/80">
+              পাশের <strong>Apps Script Bridge</strong> ট্যাব থেকে ১-ক্লিকে রেডিমেড কোড কপি করে লিংক বসালেই <code>jaberhosain.github.io</code>-তেও প্রিভিউর মতো আসল AI চলবে।
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSubTab('bridge')}
+            className="px-3.5 py-2 rounded-xl bg-[#E4583B] hover:bg-[#D0492D] text-white text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Code2 className="w-3.5 h-3.5" />
+            <span>কোড কপি ও সেটআপ করুন</span>
+          </button>
+        </div>
+      )}
+
       {/* Sub-Tabs Navigation */}
       <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-3">
         <button
@@ -666,6 +828,28 @@ export const ChatbotAdminPanel: React.FC<ChatbotAdminPanelProps> = ({ onToast })
         >
           <BookOpen className="w-3.5 h-3.5" />
           <span>Knowledge Base ({knowledgeList.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab('bridge')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+            subTab === 'bridge'
+              ? 'bg-[#E4583B] text-white'
+              : 'bg-[#121419] text-[#D7D2C8] hover:text-white border border-white/[0.08]'
+          }`}
+        >
+          <Code2 className="w-3.5 h-3.5" />
+          <span>GitHub AI Bridge</span>
+          <span
+            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+              isBridgeConnected
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'bg-amber-500/20 text-amber-300'
+            }`}
+          >
+            {isBridgeConnected ? 'Live' : 'Setup'}
+          </span>
         </button>
 
         <button
@@ -1081,7 +1265,186 @@ export const ChatbotAdminPanel: React.FC<ChatbotAdminPanelProps> = ({ onToast })
       )}
 
       {/* ================================================= */}
-      {/* SUB-TAB 3: SYSTEM PROMPT & GUARDRAILS             */}
+      {/* SUB-TAB 3: GITHUB PAGES APPS SCRIPT AI BRIDGE      */}
+      {/* ================================================= */}
+      {subTab === 'bridge' && (
+        <div className="space-y-5">
+          {/* Status + Step-by-Step Guide */}
+          <div className="p-5 rounded-2xl bg-[#0B0C10] border border-white/[0.09] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.07]">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-white">
+                    GitHub Pages AI Bridge (Google Apps Script)
+                  </h3>
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                      isBridgeConnected
+                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                    }`}
+                  >
+                    {isBridgeConnected ? 'Connected & Live' : 'Not Connected Yet'}
+                  </span>
+                </div>
+                <p className="text-xs text-[#A7A298] leading-relaxed">
+                  Cloud Run, Vercel বা Netlify ছাড়াই আপনার <strong>jaberhosain.github.io</strong> ওয়েবসাইটে আসল Gemini AI চ্যাটবট চালানোর জন্য নিচের ৪টি ধাপ অনুসরণ করুন।
+                </p>
+              </div>
+              <a
+                href="https://script.google.com/home/start"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-xl bg-[#171A21] hover:bg-[#1E222B] border border-white/[0.1] text-xs font-semibold text-[#F4F0E8] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <span>Open Apps Script</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#E4583B]" />
+              </a>
+            </div>
+
+            <ol className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#D7D2C8]">
+              <li className="p-3 rounded-xl bg-[#121419] border border-white/[0.06] space-y-1">
+                <div className="font-semibold text-white">১. কোড কপি করে পেস্ট করুন</div>
+                <p className="text-[11px] text-[#A7A298] leading-relaxed">
+                  নিচের <strong className="text-white">Copy Apps Script Code</strong> বাটনে চাপ দিয়ে কোড কপি করুন → <code>script.google.com</code>-এ <strong>New Project</strong> খুলে <code>Code.gs</code>-এর আগের লেখা মুছে পেস্ট করে সেভ (Ctrl+S) করুন।
+                </p>
+              </li>
+              <li className="p-3 rounded-xl bg-[#121419] border border-white/[0.06] space-y-1">
+                <div className="font-semibold text-white">২. Script Properties-এ API Key রাখুন</div>
+                <p className="text-[11px] text-[#A7A298] leading-relaxed">
+                  Apps Script-এর বাম পাশে <strong>Project Settings (⚙️) → Script Properties → Add script property</strong>-এ গিয়ে Property: <code className="text-amber-300">GEMINI_API_KEY</code> এবং Value-তে আপনার AI Studio API Key দিয়ে Save করুন।
+                </p>
+              </li>
+              <li className="p-3 rounded-xl bg-[#121419] border border-white/[0.06] space-y-1">
+                <div className="font-semibold text-white">৩. Web App হিসেবে Deploy করুন</div>
+                <p className="text-[11px] text-[#A7A298] leading-relaxed">
+                  ওপরে ডানদিকে <strong>Deploy → New deployment → Web app</strong> সিলেক্ট করুন। <strong>Execute as: Me</strong> এবং <strong>Who has access: Anyone</strong> দিয়ে <strong>Deploy</strong> চাপুন এবং অনুমোদন (Authorize) দিন।
+                </p>
+              </li>
+              <li className="p-3 rounded-xl bg-[#121419] border border-white/[0.06] space-y-1">
+                <div className="font-semibold text-white">৪. Web App URL নিচে Save করুন</div>
+                <p className="text-[11px] text-[#A7A298] leading-relaxed">
+                  পাওয়া <code>https://script.google.com/macros/s/.../exec</code> লিংকটি নিচের ঘরে পেস্ট করে <strong>Save Live</strong> চাপুন এবং <strong>Test AI Bridge</strong> দিয়ে যাচাই করুন!
+                </p>
+              </li>
+            </ol>
+          </div>
+
+          {/* Web App URL Save + Live Test */}
+          <div className="p-5 rounded-2xl bg-[#0B0C10] border border-white/[0.09] space-y-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-white mb-1">
+                Google Apps Script Web App URL (Live Synced to Firestore)
+              </label>
+              <p className="text-[11px] text-[#8E8A82] mb-2">
+                এখানে শুধু Deploy করা Web App লিংকটি দেবেন (কোনো API Key এখানে দেবেন না)। সেভ করলেই আপনার GitHub Pages ওয়েবসাইটে এটি স্বয়ংক্রিয়ভাবে কাজ শুরু করবে।
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="url"
+                  value={appsScriptBridgeUrl}
+                  onChange={(e) => setAppsScriptBridgeUrl(e.target.value)}
+                  placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#14171E] border border-white/[0.1] text-xs font-mono text-white placeholder:text-[#6F6B64] focus:border-[#E4583B] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={savingBridge}
+                  onClick={handleSaveBridgeUrl}
+                  className="px-4 py-2.5 rounded-xl bg-[#E4583B] hover:bg-[#D0492D] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  {savingBridge ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  <span>Save Live URL</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={testingBridge || !appsScriptBridgeUrl.trim()}
+                  onClick={handleTestBridgeConnection}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/30 disabled:opacity-40 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  {testingBridge ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5 text-white" />
+                  )}
+                  <span>Test AI Bridge</span>
+                </button>
+              </div>
+            </div>
+
+            {bridgeTestResult && (
+              <div
+                className={`p-3.5 rounded-xl border text-xs space-y-1.5 ${
+                  bridgeTestResult.ok
+                    ? 'bg-emerald-950/35 border-emerald-500/35 text-emerald-200'
+                    : 'bg-rose-950/35 border-rose-500/35 text-rose-200'
+                }`}
+              >
+                <div className="font-semibold flex items-center gap-1.5">
+                  {bridgeTestResult.ok ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  ) : (
+                    <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  )}
+                  <span>{bridgeTestResult.message}</span>
+                </div>
+                {bridgeTestResult.sampleReply && (
+                  <p className="text-[11px] text-emerald-100/90 pl-5 whitespace-pre-line">
+                    “{bridgeTestResult.sampleReply}”
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* One-Click Copyable Apps Script Code Box */}
+          <div className="p-5 rounded-2xl bg-[#0B0C10] border border-white/[0.09] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-[#E4583B]" />
+                  <span>Ready-to-Paste Google Apps Script Code (Code.gs)</span>
+                </h3>
+                <p className="text-[11px] text-[#8E8A82]">
+                  নিচের বাটনে ১ বার ক্লিক করলেই সম্পূর্ণ কোড কপি হয়ে যাবে—সরাসরি Apps Script-এ পেস্ট করুন।
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyAppsScript}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                  copiedScript
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#E4583B] hover:bg-[#D0492D] text-white'
+                }`}
+              >
+                {copiedScript ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>কপি হয়েছে! (Copied)</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Apps Script Code</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <pre className="p-4 rounded-xl bg-[#07080B] border border-white/[0.08] text-[11px] leading-relaxed text-[#D7D2C8] font-mono overflow-x-auto max-h-[360px] overflow-y-auto select-all">
+              <code>{APPS_SCRIPT_BRIDGE_CODE}</code>
+            </pre>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================= */}
+      {/* SUB-TAB 4: SYSTEM PROMPT & GUARDRAILS             */}
       {/* ================================================= */}
       {subTab === 'prompt' && (
         <div className="space-y-5">

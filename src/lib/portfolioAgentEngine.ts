@@ -302,7 +302,7 @@ type TopicId =
 function detectMatchingTopics(q: string): TopicId[] {
   const topics: TopicId[] = [];
 
-  if (/^(hi|hello|hey|salam|assalam|yo|hola|হ্যালো|হাই|সালাম|আসসালামু|কেমন আছো|kemon acho|مرحبا|السلام)\b/.test(q)) {
+  if (/^(hi|hello|hey|salam|assalam|yo|hola|হ্যালো|হাই|সালাম|আসসালামু|কেমন আছো|কেমন আছেন|kemon acho|kemon achen|ki khobor|কি খবর|তুমি কে|আপনি কে|who are you|مرحبا|السلام)/i.test(q)) {
     topics.push('greeting');
   }
   if (/thanks|thank you|thx|dhonnobad|ধন্যবাদ|শুকরিয়া|থ্যাংকস|شكرا/.test(q)) {
@@ -314,22 +314,22 @@ function detectMatchingTopics(q: string): TopicId[] {
   if (/website|site|পেইজ|পেজ|কি কি আছে|কী কী আছে|features|3d|থ্রিডি|section|সেকশন|সর্বমোট|কয়টা প্রজেক্ট|কয়টা কাজ/.test(q)) {
     topics.push('website_overview');
   }
-  if (/workflow|process|how.*work|কীভাবে কাজ করে|ধাপ|প্রসেস|সময় লাগে|turnaround|delivery|করাতে চাইলে|কাজ করাব|কাজ দিতে|hire|order/.test(q)) {
+  if (/workflow|process|how.*work|কীভাবে কাজ করে|ধাপ|প্রসেস|সময় লাগে|turnaround|delivery|করাতে চাইলে|কাজ করাব|কাজ দিতে|hire|order|বানাতে চাই/.test(q)) {
     topics.push('workflow_process');
   }
-  if (/\bcv\b|resume|biodata|profile|overview|who is|about jaber|tell me about him|what does he do|কি করে|কী করে|ki kore|ki niye kaj|জাবের কে|সম্পর্কে|বায়োডাটা|সিভি|পরিচিতি|من هو|سيرة/.test(q)) {
+  if (/\bcv\b|resume|biodata|profile|overview|who is|about jaber|tell me about|what does he do|কি করে|কী করে|কি কাজ|কী কাজ|ki kore|ki kaj|ki niye kaj|জাবের কে|জাবির কে|সম্পর্কে|বায়োডাটা|সিভি|পরিচিতি|পরিচয়|من هو|سيرة/.test(q)) {
     topics.push('cv_overview');
   }
-  if (/experience|work history|job history|hostel|al manar|as-sunnah|sunnah|year|অভিজ্ঞতা|কোথায় কাজ|চাকরি|হোস্টেল|মানার|সুন্নাহ|خبرة/.test(q)) {
+  if (/experience|work history|job history|hostel|al manar|as-sunnah|sunnah|nugor|নগর টেক|কোম্পানি|অফিস|year|অভিজ্ঞতা|কোথায় কাজ|চাকরি|হোস্টেল|মানার|সুন্নাহ|خبرة/.test(q)) {
     topics.push('experience');
   }
-  if (/education|academic|study|school|madrasah|alim|dakhil|hsc|ssc|gpa|result|pass|পড়াশোনা|শিক্ষা|মাদরাসা|আলিম|দাখিল|রেজাল্ট|জিপিএ|কোন ক্লাস|কত সাল|تعليم/.test(q)) {
+  if (/education|academic|study|school|madrasah|alim|dakhil|fazil|ফাজিল|hsc|ssc|gpa|result|pass|পড়াশোনা|পড়াশোনা|শিক্ষা|মাদরাসা|আলিম|দাখিল|রেজাল্ট|জিপিএ|কোন ক্লাস|কত সাল|تعليم/.test(q)) {
     topics.push('education');
   }
   if (/training|course|certificate|certification|bismillah|satarkul|small business|ট্রেনিং|প্রশিক্ষণ|কোর্স|সার্টিফিকেট|বিসমিল্লাহ|تدريب/.test(q)) {
     topics.push('training');
   }
-  if (/salary|expected|beton|tk|taka|district|country|abroad|prefer|job category|looking for|price|pricing|budget|charge|rate|রেট কেমন|রেট|দাম কেমন|খরচ|বাজেট|চার্জ|চাকরি চায়|বেতন|স্যালারি|কত টাকা|জেলা|দেশ|কোম্পানি|পছন্দ|বেতন কত|راتب/.test(q)) {
+  if (/salary|expected|beton|tk|taka|district|country|abroad|prefer|job category|looking for|price|pricing|budget|charge|rate|রেট কেমন|রেট|দাম কেমন|দাম কত|কত টাকা|খরচ|বাজেট|চার্জ|চাকরি চায়|বেতন|স্যালারি|জেলা|দেশ|পছন্দ|বেতন কত|راتب/.test(q)) {
     topics.push('career_salary');
   }
   if (/video|edit|premiere|after effects|motion|reel|short|documentary|vimeo|youtube|ভিডিও|এডিট|প্রিমিয়ার|আফটার ইফ্ট|আফটার ইফেক্ট|মোশন|রিল|فيديو|مونتاج/.test(q)) {
@@ -347,10 +347,10 @@ function detectMatchingTopics(q: string): TopicId[] {
   if (/office|word|excel|powerpoint|google sheet|workspace|data entry|computer|operator|typing|windows|mac|linux|accounts|অফিস|ওয়ার্ড|এক্সেল|পাওয়ারপয়েন্ট|ডেটা এন্ট্রি|কম্পিউটার|টাইপিং|হিসাব|লিনাক্স|ম্যাক|حاسوب/.test(q)) {
     topics.push('office_computer');
   }
-  if (/contact|phone|mobile|call|email|mail|gmail|facebook|linkedin|telegram|reach|order|অর্ডার|ফোন|মোবাইল|নাম্বার|ইমেইল|জিমেইল|ফেসবুক|লিঙ্কডইন|টেলিগ্রাম|যোগাযোগ|নাম্বার কত|تواصل|هاتف/.test(q)) {
+  if (/contact|phone|mobile|call|email|mail|gmail|facebook|linkedin|telegram|whatsapp|reach|order|অর্ডার|ফোন|মোবাইল|নাম্বার|ইমেইল|জিমেইল|ফেসবুক|লিঙ্কডইন|টেলিগ্রাম|হোয়াটসঅ্যাপ|যোগাযোগ|নাম্বার কত|تواصل|هاتف/.test(q)) {
     topics.push('contact');
   }
-  if (/address|location|where|live|home|district|tongi|gazipur|lakshmipur|raypur|kerowa|thikana|basha|bari|ঠিকানা|বাসা|বাড়ি|কোথায় থাকে|টঙ্গী|গাজীপুর|লক্ষ্মীপুর|রায়পুর|عنوان/.test(q)) {
+  if (/address|location|where|live|home|district|tongi|gazipur|lakshmipur|raypur|kerowa|thikana|basha|bari|ঠিকানা|বাসা|বাড়ি|বাড়ি|কোথায় থাকে|কোথায় থাকে|টঙ্গী|গাজীপুর|লক্ষ্মীপুর|রায়পুর|عنوان/.test(q)) {
     topics.push('address');
   }
   if (/father|mother|parent|dob|birth|age|boyos|baba|ma|blood|height|weight|married|marital|religion|nationality|বাবার নাম|মায়ের নাম|পিতা|মাতা|জন্ম|বয়স|রক্ত|ব্লাড|উচ্চতা|ওজন|বিবাহ|ধর্ম|জাতীয়তা|عمر|فصيلة/.test(q)) {
