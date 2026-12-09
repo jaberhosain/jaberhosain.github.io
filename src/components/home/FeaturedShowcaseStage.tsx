@@ -237,7 +237,9 @@ const GraphicStackedCard: React.FC<GraphicCardSlideProps> = ({
                   >
                     <img
                       src={resolveAssetUrl(pst.url)}
-                      alt={pst.caption || `Poster ${pIdx + 1}`}
+                      alt={pst.caption || `${loc(project.title) || 'Graphic Design'} — Poster ${pIdx + 1} by Md. Jaber Hosain`}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
                     />

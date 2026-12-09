@@ -726,7 +726,9 @@ export const CreativePortfolioOrganizer: React.FC<CreativePortfolioOrganizerProp
                         {t.clientAvatar ? (
                           <img
                             src={resolveAssetUrl(t.clientAvatar)}
-                            alt={t.clientName}
+                            alt={`${t.clientName} — Client review for Md. Jaber Hosain`}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full rounded-full object-cover"
                             referrerPolicy="no-referrer"
                           />

@@ -15,89 +15,117 @@ interface PageSeoCopy {
 const PAGE_SEO: Record<PageId, PageSeoCopy> = {
   home: {
     title: {
-      en: 'Md. Jaber Hosain – Senior Video Editor & Graphic Designer',
-      bn: 'মোঃ জাবের হোসাইন – সিনিয়র ভিডিও এডিটর ও গ্রাফিক ডিজাইনার',
-      ar: 'محمد جابر حسين – محرر فيديو أول ومصمم جرافيك'
+      en: 'Md. Jaber Hosain – Graphic Designer & Video Editor, Dhaka',
+      bn: 'মো. জাবির হোসেন – গ্রাফিক ডিজাইনার ও ভিডিও এডিটর, ঢাকা',
+      ar: 'محمد جابر حسين – مصمم جرافيك ومحرر فيديو، بنغلاديش'
     },
     description: {
-      en: 'Official portfolio of Md. Jaber Hosain — Senior Video Editor at Nugor Tech IT, Graphic Designer, Motion Artist & AI Workflow Specialist in Dhaka, Bangladesh.',
-      bn: 'মোঃ জাবের হোসাইনের অফিশিয়াল পোর্টফোলিও — সিনিয়র ভিডিও এডিটর (নগর টেক আইটি), গ্রাফিক ডিজাইনার, মোশন গ্রাফিক্স, AI ওয়ার্কফ্লো ও আইটি স্পেশালিস্ট, ঢাকা।',
-      ar: 'المعرض الرسمي لمحمد جابر حسين — محرر فيديو أول في Nugor Tech IT ومصمم جرافيك ومختص سير عمل الذكاء الاصطناعي في دكا، بنغلاديش.'
+      en: 'Portfolio of Md. Jaber Hosain (Jabir Hossen) — Graphic Designer, Video Editor & Facebook Marketing specialist in Dhaka, Bangladesh. View work & hire today.',
+      bn: 'মো. জাবির হোসেন (জাবের হোসেন)-এর পোর্টফোলিও — ঢাকা, বাংলাদেশে গ্রাফিক ডিজাইন, ভিডিও এডিটিং, মোশন গ্রাফিক্স ও ফেসবুক মার্কেটিং সেবা। কাজ দেখুন ও যোগাযোগ করুন।',
+      ar: 'معرض أعمال محمد جابر حسين — مصمم جرافيك ومحرر فيديو أول ومختص تسويق فيسبوك وميتا في دكا، بنغلاديش. تصفح الأعمال وتواصل لبدء مشروعك.'
     }
   },
   about: {
     title: {
-      en: 'About & CV – Md. Jaber Hosain | Nugor Tech IT, Dhaka',
-      bn: 'পরিচিতি, শিক্ষা ও সিভি – মোঃ জাবের হোসাইন | নগর টেক আইটি',
-      ar: 'نبذة عني والسيرة الذاتية – محمد جابر حسين'
+      en: 'About Md. Jaber Hosain – Graphic Designer, Dhaka, BD',
+      bn: 'পরিচিতি ও সিভি – মো. জাবির হোসেন | গ্রাফিক ডিজাইনার, ঢাকা',
+      ar: 'نبذة عن محمد جابر حسين – مصمم جرافيك ومحرر فيديو'
     },
     description: {
-      en: 'Learn about Md. Jaber Hosain: Senior Video Editor at Nugor Tech IT, Alim Batch 25 & Fazil (Hons) at Ta’mirul Millat, trained at As-Sunnah Skill Dev. Institute.',
-      bn: 'মোঃ জাবের হোসাইনের পরিচিতি, সিভি ও শিক্ষাগত যোগ্যতা — নগর টেক আইটি, আস-সুন্নাহ স্কিল ডেভেলপমেন্ট ইনস্টিটিউট ও তা’মীরুল মিল্লাত কামিল মাদরাসা।',
-      ar: 'تعرف على المسيرة المهنية والتعليمية لمحمد جابر حسين: محرر فيديو أول، مصمم جرافيك، وخبرة في إدارة البيانات وتقنية المعلومات.'
+      en: 'Learn about Md. Jaber Hosain (Jabir Hossen): Senior Video Editor at Nugor Tech IT, Graphic Designer & Meta Marketer in Dhaka, Bangladesh with CV & training.',
+      bn: 'মো. জাবির হোসেন (জাবের হোসেন)-এর পরিচিতি, শিক্ষা ও সিভি — নগর টেক আইটির সিনিয়র ভিডিও এডিটর, আস-সুন্নাহ স্কিল ডেভেলপমেন্ট ইনস্টিটিউট ও তা’মীরুল মিল্লাত।',
+      ar: 'تعرف على المسيرة المهنية والتعليمية لمحمد جابر حسين: محرر فيديو أول في Nugor Tech IT ومصمم جرافيك ومسوق رقمي في دكا، بنغلاديش.'
     }
   },
   videos: {
     title: {
-      en: 'Video Editing & Reels Showreel – Md. Jaber Hosain',
-      bn: 'ভিডিও এডিটিং ও রিলস শোকেস – মোঃ জাবের হোসাইন',
-      ar: 'أعمال مونتاج الفيديو والريلز – محمد جابر حسين'
+      en: 'Md. Jaber Hosain – Video Editing & Reels, Bangladesh',
+      bn: 'মো. জাবির হোসেন – ভিডিও এডিটিং ও রিলস পোর্টফোলিও, ঢাকা',
+      ar: 'محمد جابر حسين – أعمال مونتاج الفيديو والريلز'
     },
     description: {
-      en: 'Watch high-retention 9:16 Reels, YouTube edits, motion graphics, and brand commercials crafted in Adobe Premiere Pro and After Effects by Md. Jaber Hosain.',
-      bn: 'Premiere Pro ও After Effects-এ তৈরি হাই-রিটেনশন ৯:১৬ রিলস, ইউটিউব ভিডিও এডিটিং, মোশন গ্রাফিক্স ও ব্র্যান্ড বিজ্ঞাপনের সেরা কাজ দেখুন।',
-      ar: 'شاهد أبرز أعمال مونتاج الفيديو والريلز والموشن جرافيك باستخدام Premiere Pro و After Effects.'
+      en: 'Watch high-retention 9:16 Reels, YouTube video edits, motion graphics & brand promos crafted in Premiere Pro and After Effects by Md. Jaber Hosain in Dhaka.',
+      bn: 'Premiere Pro ও After Effects-এ তৈরি হাই-রিটেনশন ৯:১৬ রিলস, ইউটিউব ভিডিও এডিটিং, মোশন গ্রাফিক্স ও ব্র্যান্ড বিজ্ঞাপন দেখুন — মো. জাবির হোসেন, ঢাকা।',
+      ar: 'شاهد أعمال مونتاج الفيديو والريلز والموشن جرافيك باستخدام Premiere Pro و After Effects من تنفيذ محمد جابر حسين في بنغلاديش.'
     }
   },
   design: {
     title: {
-      en: 'Graphic Design & Poster Portfolio – Md. Jaber Hosain',
-      bn: 'গ্রাফিক ডিজাইন ও পোস্টার গ্যালারি – মোঃ জাবের হোসাইন',
-      ar: 'معرض التصميم الجرافيكي والبوسترات – محمد جابر حسين'
+      en: 'Md. Jaber Hosain – Graphic & Poster Design, Bangladesh',
+      bn: 'মো. জাবির হোসেন – গ্রাফিক ও পোস্টার ডিজাইন, বাংলাদেশ',
+      ar: 'محمد جابر حسين – معرض التصميم الجرافيكي والبوسترات'
     },
     description: {
-      en: 'Explore brand posters, Meta Ads creatives, YouTube thumbnails, and social media visual designs crafted in Photoshop and Illustrator by Md. Jaber Hosain.',
-      bn: 'Photoshop ও Illustrator-এ তৈরি ব্র্যান্ড পোস্টার, সোশ্যাল মিডিয়া ক্যাম্পেইন ডিজাইন, থাম্বনেইল এবং প্রফেশনাল গ্রাফিক ডিজাইন সংগ্রহ দেখুন।',
-      ar: 'تصفح تصاميم البوسترات والهويات البصرية وإعلانات السوشيال ميديا المصممة باحترافية.'
+      en: 'Explore Graphic Design, brand identity, posters, YouTube thumbnails & Facebook ad visuals created in Photoshop and Illustrator by Md. Jaber Hosain, Dhaka.',
+      bn: 'Photoshop ও Illustrator-এ তৈরি ব্র্যান্ড আইডেন্টিটি, পোস্টার, ইউটিউব থাম্বনেইল ও ফেসবুক মার্কেটিং ভিজ্যুয়াল ডিজাইন সংগ্রহ দেখুন — মো. জাবির হোসেন।',
+      ar: 'تصفح تصاميم البوسترات والهويات البصرية والصور المصغرة وإعلانات فيسبوك المصممة عبر Photoshop و Illustrator بواسطة محمد جابر حسين.'
     }
   },
   skills: {
     title: {
-      en: 'Skills, AI Workflows & IT Services – Md. Jaber Hosain',
-      bn: 'দক্ষতা, এআই ওয়ার্কফ্লো ও আইটি সেবা – মোঃ জাবের হোসাইন',
-      ar: 'المهارات وسير عمل الذكاء الاصطناعي – محمد جابر حسين'
+      en: 'Md. Jaber Hosain – Design, Video & Facebook Marketing',
+      bn: 'মো. জাবির হোসেন – ডিজাইন, ভিডিও ও ফেসবুক মার্কেটিং সেবা',
+      ar: 'محمد جابر حسين – خدمات التصميم والمونتاج والتسويق'
     },
     description: {
-      en: 'Video Editing, Graphic Design, Meta Marketing, AI Workflow Automation, and Computer & IT Operations services by Md. Jaber Hosain in Dhaka, Bangladesh.',
-      bn: 'ভিডিও এডিটিং, গ্রাফিক ডিজাইন, মেটা মার্কেটিং, AI অটোমেশন ও কম্পিউটার অপারেটর/আইটি সাপোর্ট দক্ষতা এবং ওয়ার্কফ্লো বিস্তারিত জানুন।',
-      ar: 'خدمات مونتاج الفيديو، التصميم الجرافيكي، التسويق الرقمي، أتمتة الذكاء الاصطناعي وتشغيل الأنظمة التقنية.'
+      en: 'Graphic Design, Video Editing, Motion Graphics, Facebook & Meta Marketing, AI workflows, and IT operations services by Md. Jaber Hosain in Dhaka, Bangladesh.',
+      bn: 'ঢাকা, বাংলাদেশে মো. জাবির হোসেনের গ্রাফিক ডিজাইন, ভিডিও এডিটিং, ফেসবুক ও মেটা মার্কেটিং, এআই ওয়ার্কফ্লো এবং আইটি ও অফিস অপারেশন দক্ষতা ও সেবা।',
+      ar: 'خدمات التصميم الجرافيكي ومونتاج الفيديو وتسويق فيسبوك وميتا وسير عمل الذكاء الاصطناعي والعمليات التقنية من محمد جابر حسين في بنغلاديش.'
     }
   },
   games: {
     title: {
-      en: 'Video Editing & Design Quiz Arena – Md. Jaber Hosain',
-      bn: 'ভিডিও এডিটিং ও ডিজাইন কুইজ জোন – মোঃ জাবের হোসাইন',
-      ar: 'تحدي المونتاج والتصميم التفاعلي – محمد جابر حسين'
+      en: 'Md. Jaber Hosain – Video & Design Quiz Zone, Dhaka',
+      bn: 'মো. জাবির হোসেন – ভিডিও এডিটিং ও ডিজাইন কুইজ জোন',
+      ar: 'محمد جابر حسين – تحدي المونتاج والتصميم الجرافيكي'
     },
     description: {
-      en: 'Test your video editing, color grading, sound design, and graphic design instincts in Md. Jaber Hosain’s interactive creative quiz arena.',
-      bn: 'ভিডিও এডিটিং, কালার গ্রেডিং, সাউন্ড ডিজাইন ও গ্রাফিক ডিজাইনের ওপর ইন্টারেক্টিভ কুইজ খেলে নিজের দক্ষতা যাচাই করুন।',
-      ar: 'اختبر مهاراتك في المونتاج وتصحيح الألوان والتصميم الجرافيكي عبر لعبة الأسئلة التفاعلية.'
+      en: 'Test your video editing, color grading, sound design, and graphic design instincts in Md. Jaber Hosain’s interactive creative MCQ quiz arena in Bangladesh.',
+      bn: 'মো. জাবির হোসেনের ইন্টারেক্টিভ ক্রিয়েটিভ গেম জোনে ভিডিও এডিটিং, কালার গ্রেডিং, সাউন্ড ডিজাইন ও গ্রাফিক ডিজাইনের কুইজ খেলে নিজের দক্ষতা যাচাই করুন।',
+      ar: 'اختبر مهاراتك في مونتاج الفيديو وتصحيح الألوان والتصميم الجرافيكي عبر لعبة الأسئلة التفاعلية في معرض أعمال محمد جابر حسين.'
     }
   },
   contact: {
     title: {
-      en: 'Hire or Contact Md. Jaber Hosain – Video & Design Studio',
-      bn: 'যোগাযোগ ও প্রজেক্ট আলোচনা – মোঃ জাবের হোসাইন',
-      ar: 'تواصل للعمل معاً – محمد جابر حسين'
+      en: 'Contact Md. Jaber Hosain – Hire Designer & Editor, BD',
+      bn: 'যোগাযোগ করুন – মো. জাবির হোসেন | ডিজাইনার ও এডিটর, ঢাকা',
+      ar: 'تواصل مع محمد جابر حسين – مصمم جرافيك ومحرر فيديو'
     },
     description: {
-      en: 'Hire Md. Jaber Hosain for Video Editing, Reels, Motion Graphics, Graphic Design, or Creative IT Operations. Connect via Email, WhatsApp, Behance, or LinkedIn.',
-      bn: 'ভিডিও এডিটিং, রিলস, গ্রাফিক ডিজাইন বা আইটি প্রজেক্টের জন্য মোঃ জাবের হোসাইনের সাথে সরাসরি ইমেইল, হোয়াটসঅ্যাপ বা বিহ্যান্সে যোগাযোগ করুন।',
-      ar: 'تواصل مباشرة مع محمد جابر حسين لمشاريع المونتاج والتصميم الجرافيكي عبر البريد الإلكتروني أو واتساب.'
+      en: 'Hire Md. Jaber Hosain (Jabir Hossen) in Dhaka, Bangladesh for Graphic Design, Video Editing & Facebook Marketing. Connect via Email, WhatsApp or Behance.',
+      bn: 'গ্রাফিক ডিজাইন, ভিডিও এডিটিং ও ফেসবুক মার্কেটিং প্রজেক্টের জন্য মো. জাবির হোসেন (জাবের হোসেন)-এর সাথে ইমেইল, হোয়াটসঅ্যাপ বা টেলিগ্রামে যোগাযোগ করুন।',
+      ar: 'تواصل مع محمد جابر حسين في بنغلاديش لمشاريع التصميم الجرافيكي ومونتاج الفيديو وتسويق فيسبوك عبر البريد الإلكتروني أو واتساب أو بيهانس.'
     }
   }
 };
+
+const PAGE_BREADCRUMB_LABELS: Record<PageId, Record<Language, string>> = {
+  home: { en: 'Home', bn: 'হোম', ar: 'الرئيسية' },
+  about: { en: 'About', bn: 'পরিচিতি', ar: 'نبذة عني' },
+  videos: { en: 'Videos', bn: 'ভিডিও', ar: 'الفيديوهات' },
+  design: { en: 'Design', bn: 'ডিজাইন', ar: 'التصميم' },
+  skills: { en: 'Skills', bn: 'দক্ষতা', ar: 'المهارات' },
+  games: { en: 'Games', bn: 'গেম জোন', ar: 'الألعاب' },
+  contact: { en: 'Contact', bn: 'যোগাযোগ', ar: 'تواصل' }
+};
+
+const PERSON_ALTERNATE_NAMES = [
+  'Md. Jabir Hossen',
+  'Jabir Hossen',
+  'Jaber Hossen',
+  'Jabir Hossain',
+  'Jaber Hossain',
+  'Md Jabir Hossen',
+  'MD. Jaber Hosain',
+  'Jaber Hosain',
+  'Md. Jaber Hossain',
+  'জাবির হোসেন',
+  'মো. জাবির হোসেন',
+  'জাবের হোসেন',
+  'মোঃ জাবের হোসাইন',
+  'জাবের হোসাইন',
+  'محمد جابر حسين'
+];
 
 function upsertMeta(attrName: 'name' | 'property', attrValue: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attrName}="${attrValue}"]`);
@@ -119,10 +147,24 @@ function upsertCanonical(href: string) {
   link.setAttribute('href', href);
 }
 
+function upsertHreflang(hreflang: string, href: string) {
+  let link = document.querySelector<HTMLLinkElement>(
+    `link[rel="alternate"][hreflang="${hreflang}"]`
+  );
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', hreflang);
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
 /**
- * Dynamic SEO Manager:
+ * Dynamic SEO Manager (100% invisible):
  * Synchronizes document title, meta description, OpenGraph/Twitter tags, canonical URL,
- * robots directives (noindex on /admin), and live Firestore Video/Project JSON-LD structured data.
+ * hreflang alternate tags, robots directives (noindex on /admin), BreadcrumbList,
+ * and live Firestore Video/Project JSON-LD structured data.
  */
 export const SeoManager: React.FC<SeoManagerProps> = ({ isAdminRoute }) => {
   const { portfolio, language, loc } = usePortfolio();
@@ -149,17 +191,10 @@ export const SeoManager: React.FC<SeoManagerProps> = ({ isAdminRoute }) => {
     const canonicalUrl =
       currentPage === 'home' ? baseUrl : `${baseUrl.replace(/\/$/, '')}/#/${currentPage}`;
 
+    document.documentElement.lang = language;
     document.title = title;
-    upsertMeta(
-      'name',
-      'robots',
-      'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
-    );
-    upsertMeta(
-      'name',
-      'googlebot',
-      'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
-    );
+    upsertMeta('name', 'robots', 'index, follow, max-image-preview:large');
+    upsertMeta('name', 'googlebot', 'index, follow, max-image-preview:large');
     upsertMeta('name', 'description', description);
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
@@ -168,6 +203,12 @@ export const SeoManager: React.FC<SeoManagerProps> = ({ isAdminRoute }) => {
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
     upsertCanonical(canonicalUrl);
+
+    // Sync hreflang alternates for all 3 site languages + x-default without altering URLs
+    upsertHreflang('en', canonicalUrl);
+    upsertHreflang('bn', canonicalUrl);
+    upsertHreflang('ar', canonicalUrl);
+    upsertHreflang('x-default', canonicalUrl);
 
     // Sync dynamic live Firestore creative works & verified social links into JSON-LD
     const visibleVideos = (portfolio.videos || [])
@@ -184,6 +225,7 @@ export const SeoManager: React.FC<SeoManagerProps> = ({ isAdminRoute }) => {
           'https://www.linkedin.com/in/jaberhosainbd',
           'https://www.facebook.com/sbmcjaberbd/',
           'https://t.me/jaberhosain',
+          'https://t.me/sbmc3925',
           portfolio.contact?.behanceUrl,
           portfolio.contact?.youtubeUrl,
           portfolio.contact?.telegramUrl,
@@ -232,25 +274,50 @@ export const SeoManager: React.FC<SeoManagerProps> = ({ isAdminRoute }) => {
       }))
     ];
 
+    const breadcrumbItems: Array<Record<string, any>> = [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: PAGE_BREADCRUMB_LABELS.home[language] || 'Home',
+        item: baseUrl
+      }
+    ];
+    if (currentPage !== 'home') {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: PAGE_BREADCRUMB_LABELS[currentPage]?.[language] || currentPage,
+        item: canonicalUrl
+      });
+    }
+
     const dynamicGraph = {
       '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: title,
-      description,
-      url: canonicalUrl,
-      inLanguage: language === 'bn' ? 'bn-BD' : language === 'ar' ? 'ar' : 'en-US',
-      about: {
-        '@type': 'Person',
-        name: 'Md. Jaber Hosain',
-        alternateName: ['মোঃ জাবের হোসাইন', 'Jaber Hosain'],
-        sameAs: dynamicSameAs
-      },
-      mainEntity: {
-        '@type': 'ItemList',
-        name: 'Featured Video Editing & Graphic Design Portfolio by Md. Jaber Hosain',
-        numberOfItems: itemListElements.length,
-        itemListElement: itemListElements
-      }
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          name: title,
+          description,
+          url: canonicalUrl,
+          inLanguage: language === 'bn' ? 'bn-BD' : language === 'ar' ? 'ar' : 'en-US',
+          about: {
+            '@type': 'Person',
+            name: 'Md. Jaber Hosain',
+            alternateName: PERSON_ALTERNATE_NAMES,
+            sameAs: dynamicSameAs
+          },
+          mainEntity: {
+            '@type': 'ItemList',
+            name: 'Featured Video Editing & Graphic Design Portfolio by Md. Jaber Hosain',
+            numberOfItems: itemListElements.length,
+            itemListElement: itemListElements
+          }
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: breadcrumbItems
+        }
+      ]
     };
 
     let scriptEl = document.getElementById('dynamic-portfolio-jsonld') as HTMLScriptElement | null;
@@ -261,7 +328,7 @@ export const SeoManager: React.FC<SeoManagerProps> = ({ isAdminRoute }) => {
       document.head.appendChild(scriptEl);
     }
     scriptEl.textContent = JSON.stringify(dynamicGraph);
-  }, [currentPage, isAdminRoute, language, portfolio.videos, portfolio.projects, portfolio.contact, portfolio.channelLinks, loc]);
+  }, [currentPage, isAdminRoute, language, portfolio.videos, portfolio.projects, portfolio.contact, portfolio.socialLinks, portfolio.channelLinks, loc]);
 
   return null;
 };

@@ -36,10 +36,11 @@ export const About: React.FC = () => {
                 <div className="relative w-full h-full rounded-[18px] overflow-hidden bg-[#121419]">
                   <img
                     src={resolveAssetUrl(normalizeDirectImageUrl(about.avatarUrl) || '/assets/jabir_profile.png')}
-                    alt="MD. Jaber Hossain"
+                    alt="Md. Jaber Hosain (Jabir Hossen) — Graphic Designer, Video Editor & Facebook Marketing Specialist in Bangladesh"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-top"
                     loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       const img = e.currentTarget as HTMLImageElement;
                       const fallback = resolveAssetUrl('/assets/jaber_hero.png');

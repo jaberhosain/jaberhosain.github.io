@@ -202,8 +202,9 @@ export const ReelsAndTrustSections: React.FC<ReelsAndTrustSectionsProps> = ({
                         normalizeDirectImageUrl(vid.customThumbnailUrl || vid.thumbnailUrl) ||
                           '/assets/jaber_hero.png'
                       )}
-                      alt={loc(vid.title)}
+                      alt={loc(vid.title) || 'Video Editing Reel by Md. Jaber Hosain'}
                       loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />

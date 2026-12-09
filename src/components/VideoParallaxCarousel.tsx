@@ -287,7 +287,9 @@ export const VideoParallaxCarousel: React.FC<VideoParallaxCarouselProps> = ({
                           <>
                             <img
                               src={resolveAssetUrl(thumbnail)}
-                              alt={videoTitle}
+                              alt={videoTitle || 'Video Editing Showcase by Md. Jaber Hosain'}
+                              loading="lazy"
+                              decoding="async"
                               referrerPolicy="no-referrer"
                               onError={() => handleImageError(video.id, thumbnail)}
                               className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover/thumb:scale-105"
@@ -319,7 +321,9 @@ export const VideoParallaxCarousel: React.FC<VideoParallaxCarouselProps> = ({
                       <div className="flex items-center gap-2 min-w-0">
                         <img
                           src={creatorAvatar}
-                          alt="Jaber Hosain"
+                          alt="Md. Jaber Hosain — Senior Video Editor"
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-7 h-7 rounded-full object-cover object-top border border-white/15 shrink-0"
                         />

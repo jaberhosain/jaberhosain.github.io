@@ -425,9 +425,11 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
                   <div className="relative flex-1 rounded-[18px] overflow-hidden bg-[#13151B]">
                     <img
                       src={portraitSrc}
-                      alt={formattedName}
+                      alt={`${formattedName} — Graphic Designer, Video Editor & Motion Designer in Bangladesh`}
                       referrerPolicy="no-referrer"
                       loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
                       className="w-full h-full object-cover object-top transition-transform duration-500 ease-out"
                       style={{
                         transform: cardTransform.isHovered
@@ -522,8 +524,9 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
                     >
                       <img
                         src={videoThumbSrc}
-                        alt="Featured video editing showreel"
+                        alt="Featured video editing showreel by Md. Jaber Hosain"
                         referrerPolicy="no-referrer"
+                        decoding="async"
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-black/10" />
@@ -555,8 +558,9 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLightbox, onOpenVideo }) => {
                     >
                       <img
                         src={graphicThumbSrc}
-                        alt="Featured graphic poster campaign"
+                        alt="Featured graphic design poster campaign by Md. Jaber Hosain"
                         referrerPolicy="no-referrer"
+                        decoding="async"
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-black/10" />

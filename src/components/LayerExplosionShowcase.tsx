@@ -189,7 +189,9 @@ export const LayerExplosionShowcase: React.FC = () => {
                         <div className="relative w-full h-full overflow-hidden bg-[#101216]">
                           <img
                             src={resolveAssetUrl(previewImage)}
-                            alt="Color Graded Footage"
+                            alt="Color Graded Video Editing Footage by Md. Jaber Hosain"
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover contrast-105"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />

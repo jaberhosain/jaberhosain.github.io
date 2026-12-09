@@ -389,7 +389,9 @@ export const Portfolio: React.FC<PortfolioProps> = ({
                               {coverPoster && !coverBroken ? (
                                 <img
                                   src={resolveAssetUrl(coverPoster)}
-                                  alt={loc(project.title)}
+                                  alt={loc(project.title) || 'Graphic Design Project by Md. Jaber Hosain'}
+                                  loading="lazy"
+                                  decoding="async"
                                   referrerPolicy="no-referrer"
                                   onError={() => setBrokenImages((prev) => ({ ...prev, [coverKey]: true }))}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -440,7 +442,9 @@ export const Portfolio: React.FC<PortfolioProps> = ({
                                   {!brokenImages[thumbKey] ? (
                                     <img
                                       src={resolveAssetUrl(p.url)}
-                                      alt={p.caption || `Poster ${realIdx + 1}`}
+                                      alt={p.caption || `${loc(project.title) || 'Graphic Design'} — Poster ${realIdx + 1} by Md. Jaber Hosain`}
+                                      loading="lazy"
+                                      decoding="async"
                                       referrerPolicy="no-referrer"
                                       onError={() =>
                                         setBrokenImages((prev) => ({ ...prev, [thumbKey]: true }))

@@ -85,7 +85,9 @@ export const GraphicBestShowcase: React.FC<GraphicBestShowcaseProps> = ({
                         {cleanUrl && !isBroken ? (
                           <img
                             src={resolveAssetUrl(cleanUrl)}
-                            alt={loc(item.title)}
+                            alt={loc(item.title) || `Graphic Design work by Md. Jaber Hosain #${idx + 1}`}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             onError={() => setBrokenIds((prev) => ({ ...prev, [keyId]: true }))}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
